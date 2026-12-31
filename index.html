@@ -344,6 +344,71 @@ body.menu-open #actionPanel, body.menu-open #tripBanner, body.menu-open #signalC
   #cameraButton { right:8px; top:150px; width:44px !important; height:44px !important; }
   #cityTicker { height:30px; font-size:11px; }
 }
+
+/* ===== Refined landscape HUD and touch controls ===== */
+#charge::before { content:"⛽ "; color:#fff4c5; }
+#charge { box-sizing:border-box; min-width:108px; padding:6px 11px; letter-spacing:.01em; top:clamp(16px,2.5vh,22px); }
+#bar { height:7px; width:clamp(92px,10vw,142px); top:clamp(72px,10.5vh,78px); }
+#fill { height:100%; min-width:0; transition:width .10s linear, background-color .15s linear; }
+#map { width:clamp(82px,8.5vw,124px) !important; height:clamp(82px,8.5vw,124px) !important; top:clamp(90px,13vh,104px) !important; }
+#chaseCount { top:clamp(10px,2.0vh,18px) !important; }
+#signalChip { top:clamp(72px,10.5vh,96px) !important; }
+#msg { top:clamp(116px,17vh,150px) !important; max-width:min(38vw,520px); }
+#tripBanner { top:clamp(158px,23vh,200px) !important; max-width:min(38vw,520px); }
+#top .btn { width:clamp(46px,4.6vw,58px); height:clamp(46px,4.6vw,58px); border-radius:50%; }
+#soundButton { left:clamp(220px,24vw,365px); top:clamp(10px,2.0vh,18px); }
+#fpsButton { left:clamp(272px,29vw,440px); top:clamp(10px,2.0vh,18px); }
+#lightButton { left:clamp(324px,34vw,515px); top:clamp(10px,2.0vh,18px); }
+#pauseButton { right:clamp(82px,9vw,138px); top:clamp(230px,33vh,248px); }
+#cameraButton { right:clamp(16px,2vw,30px); top:clamp(230px,33vh,248px); }
+#leftPad { left:clamp(28px,7.7vw,120px) !important; bottom:clamp(44px,7vh,62px) !important; gap:clamp(14px,2vw,30px) !important; }
+#leftPad .btn { width:clamp(68px,7.8vw,118px) !important; height:clamp(68px,7.8vw,118px) !important; font-size:clamp(28px,4vw,52px) !important; }
+#hornButton { left:clamp(18px,2.2vw,34px); bottom:clamp(166px,24vh,230px); width:clamp(66px,6.8vw,102px) !important; height:clamp(56px,6.0vw,84px) !important; }
+#goButton { right:clamp(184px,18.5vw,284px); bottom:clamp(166px,27vh,214px); width:clamp(78px,8.2vw,124px) !important; height:clamp(78px,8.2vw,124px) !important; }
+#brakeButton { right:clamp(184px,18.5vw,284px); bottom:clamp(48px,7.0vh,64px); width:clamp(100px,10.3vw,154px) !important; height:clamp(66px,7.2vw,102px) !important; }
+#boostButton { right:clamp(20px,4.8vw,74px); bottom:clamp(48px,7.0vh,64px); width:clamp(106px,10.8vw,166px) !important; height:clamp(106px,10.8vw,166px) !important; }
+#cityTicker { height:clamp(31px,6.6vh,48px); }
+@media (max-height:520px) and (orientation:landscape) {
+  #money { top:47px; font-size:clamp(33px,5vw,47px); }
+  #timeLabel { top:101px; } #info { top:128px; } #lightStatus { top:155px; }
+  #charge { top:10px; right:18px; min-width:102px; font-size:clamp(14px,2.0vw,18px); }
+  #bar { top:56px; right:22px; width:clamp(92px,12vw,118px); }
+  #map { top:70px !important; right:18px !important; width:80px !important; height:80px !important; }
+  #chaseCount { top:64px !important; max-width:46vw; min-width:0; font-size:clamp(11px,1.7vw,15px) !important; padding:5px 12px; }
+  #signalChip { top:108px !important; max-width:55vw; font-size:12px; padding:5px 10px; }
+  #msg { top:148px !important; font-size:12px; padding:5px 10px; }
+  #tripBanner { top:184px !important; font-size:12px; padding:5px 10px; }
+  #soundButton { left:220px; top:10px; }
+  #fpsButton { left:270px; top:10px; }
+  #lightButton { left:320px; top:10px; }
+  #top .btn { width:46px; height:46px; font-size:16px; }
+  #pauseButton { right:82px; top:164px; }
+  #cameraButton { right:18px; top:164px; }
+  #leftPad { left:5.5vw !important; bottom:40px !important; gap:14px !important; }
+  #leftPad .btn { width:68px !important; height:68px !important; font-size:31px !important; }
+  #hornButton { left:18px; bottom:128px; width:66px !important; height:54px !important; }
+  #goButton { right:164px; bottom:132px; width:76px !important; height:76px !important; }
+  #brakeButton { right:164px; bottom:40px; width:96px !important; height:58px !important; }
+  #boostButton { right:18px; bottom:40px; width:98px !important; height:98px !important; }
+  #cityTicker { height:31px; }
+}
+@media (orientation:portrait) {
+  #charge { top:8px; right:8px; min-width:78px; font-size:13px; }
+  #bar { top:39px; right:12px; width:76px; }
+  #map { top:52px !important; right:8px !important; width:72px !important; height:72px !important; }
+  #chaseCount { top:52px !important; max-width:60vw; min-width:0; font-size:12px !important; }
+  #leftPad { left:12px !important; bottom:46px !important; }
+  #leftPad .btn { width:62px !important; height:62px !important; }
+  #goButton { right:122px; bottom:156px; width:68px !important; height:68px !important; }
+  #brakeButton { right:120px; bottom:46px; width:80px !important; height:58px !important; }
+  #boostButton { right:18px; bottom:46px; width:86px !important; height:86px !important; }
+  #hornButton { left:12px; bottom:128px; width:58px !important; height:54px !important; }
+  #soundButton,#fpsButton,#lightButton { display:none !important; }
+  #pauseButton { right:8px; top:100px; width:44px !important; height:44px !important; }
+  #cameraButton { right:8px; top:150px; width:44px !important; height:44px !important; }
+  #cityTicker { height:30px; font-size:11px; }
+}
+
 </style>
 
 </head>
@@ -539,13 +604,13 @@ const TRAFFIC = 22;        // ঢাকার ব্যস্ত ট্রাফ
 const PEOPLE = 36;         // রাস্তা ও ফুটপাতের ভিড়
 const FARE = 10, TRIP_BONUS = 50, TRIP_LENGTH = 300;
 
-const LANES = [-21, -13, -5, 5, 13, 21];
+const LANES = [-24, -15, -5, 5, 15, 24];
 // সব লেন একই সমতলে; আলাদা কোনো ফ্লাইওভার/উঁচু রাস্তা নেই।
 const laneLevel = () => 0;
-const ROAD_EDGE = 24.2, WALK_X = 29.4, ESCAPE_GAP = 32;
-const MEDIAN_LIMIT = 3.25;
+const ROAD_EDGE = 27.5, WALK_X = 35.0, ESCAPE_GAP = 32;
+const MEDIAN_LIMIT = 2.15;
 const JUNCTION_SPACING = 190, JUNCTION_OFFSET = 78;
-const CROSS_HALF = 25;   // পাশের রাস্তার অর্ধেক চওড়া (সামনের রাস্তার সমান)
+const CROSS_HALF = 28.5;   // পাশের রাস্তার অর্ধেক চওড়া (সামনের রাস্তার সমান)
 const junctionIndex = s => Math.round((s - JUNCTION_OFFSET) / JUNCTION_SPACING);
 const junctionCenter = i => JUNCTION_OFFSET + i * JUNCTION_SPACING;
 const isJunction = s => Math.abs(s - junctionCenter(junctionIndex(s))) < CROSS_HALF;
@@ -1150,7 +1215,7 @@ function prepareGameAudio() {
     pedestrianSound, roadBumpSound, planAudio,
     humanReactionA, humanReactionB, punchSound,
     collisionImpactSound, extraCollisionImpactSound,
-    ...customHorns
+    ...customHorns, playerHornClip
   ];
   for (const clip of clips) {
     if (!clip) continue;
@@ -1171,7 +1236,7 @@ function pauseGameSounds(finishPunch = false) {
   const clips = [
     pedestrianSound, roadBumpSound, planAudio,
     humanReactionA, humanReactionB, collisionImpactSound,
-    extraCollisionImpactSound, punchSound, ...customHorns
+    extraCollisionImpactSound, punchSound, ...customHorns, playerHornClip
   ];
   for (const clip of clips) {
     if (keepPunch && clip === punchSound) continue;
@@ -1267,8 +1332,8 @@ function newPerson(from, to) {
   const side = passenger ? (P.roadSide || -1) : pick([-1, 1]);
   const roadWalker = !passenger && Math.random() < 0.34;
   const x = passenger
-    ? side * 22.55
-    : roadWalker ? pick(LANES) + rand(-0.7, 0.7) : side * rand(25.8, 32.2);
+    ? side * (ROAD_EDGE - 1.6)
+    : roadWalker ? pick(LANES) + rand(-0.7, 0.7) : side * rand(29.3, 37.5);
   return {
     s: P.s + rand(from, to), x, side,
     walk: passenger ? 0 : (roadWalker ? pick([-1, 1]) * rand(1.0, 2.2) : pick([-1, 1]) * rand(0.65, 1.35)),
@@ -1298,7 +1363,7 @@ function reset() {
     }
   }
   for (let i = 0; i < PEOPLE; i++) people.push(newPerson(-10, 160));
-  people.push(Object.assign(newPerson(30, 30), { passenger: true, x: -22.55, side: -1, walk: 0, cross: 0, shirt: "#ffeb3b" }));
+  people.push(Object.assign(newPerson(30, 30), { passenger: true, x: -(ROAD_EDGE - 1.6), side: -1, walk: 0, cross: 0, shirt: "#ffeb3b" }));
   stations = [];
   sparks = [];
   hideActionPanel();
@@ -1590,7 +1655,7 @@ function ensureWorldServicePoints() {
     const passenger = newPerson(105, 155);
     Object.assign(passenger, {
       s: P.s + 115 + roadHash01(Math.floor(P.s / 36) + 901) * 55,
-      x: side * 22.55, side, walk: 0, cross: 0,
+      x: side * (ROAD_EDGE - 1.6), side, walk: 0, cross: 0,
       passenger: true, roadWalker: false, hit: 0, safe: 0,
       shirt: "#ffeb3b", stopWarned: false
     });
@@ -1599,7 +1664,7 @@ function ensureWorldServicePoints() {
   const hasStationAhead = stations.some(st => st && !st.used && st.s > P.s + 22 && st.s < P.s + 270);
   if (!hasStationAhead) {
     const side = P.roadSide || -1;
-    stations.push({ s: P.s + 165 + roadHash01(Math.floor(P.s / 50) + 1701) * 45, side, x: side * 22.65, used: false });
+    stations.push({ s: P.s + 165 + roadHash01(Math.floor(P.s / 50) + 1701) * 45, side, x: side * (ROAD_EDGE - 1.6), used: false });
     nextStation = 310;
   }
 }
@@ -1679,12 +1744,18 @@ const customHorns = ["SUQzBAAAAAABAFRYWFgAAAASAAADbWFqb3JfYnJhbmQAbXA0MgBUWFhYAA
   const a = new Audio("data:audio/mpeg;base64,"+data);
   a.preload="auto"; return a;
 });
+// আলাদা ক্লোন: CNG-র হর্ন বাজলে ট্রাফিকের হর্ন বন্ধ হবে না, আর উল্টোটাও নয়.
+const playerHornClip = customHorns[0].cloneNode(true);
 let trafficHornWait=0;
 prepareGameAudio();
 function playHorn(index) {
   if (!soundOn || state!=="playing") return;
   const a=customHorns[index];
   playSoundOnChannel("traffic-horn", a, index===0?0.85:0.55);
+}
+function playPlayerHorn() {
+  if (!soundOn || state!=="playing") return;
+  playSoundOnChannel("player-horn", playerHornClip, 0.88);
 }
 function hornPulse(freq, delay, length, level) {
   if (!audio) return;
@@ -1701,7 +1772,7 @@ function hornPulse(freq, delay, length, level) {
   osc.connect(filter); filter.connect(gain); gain.connect(master);
   osc.start(t); osc.stop(t + length);
 }
-function rickshawHorn() { playHorn(0); }
+function rickshawHorn() { playPlayerHorn(); }
 function honk() {
   if (state !== "playing" || hornWait > 0) return;
   hornWait = 0.48;
@@ -1737,7 +1808,7 @@ function updateSideLife(dt) {
       }
       for (let i = 0; i < 16; i++) {
         const m = newPerson(0, 1);
-        side.people.push(Object.assign(m, { passenger: false, cross: 0, x: pick([-1, 1]) * rand(26, 32), s: j + pick([-1, 1]) * rand(34, 100), walk: pick([-1, 1]) * rand(0.6, 1.4) }));
+        side.people.push(Object.assign(m, { passenger: false, cross: 0, x: pick([-1, 1]) * rand(30, 38), s: j + pick([-1, 1]) * rand(34, 100), walk: pick([-1, 1]) * rand(0.6, 1.4) }));
       }
     }
     for (const c of side.cars) {
@@ -1846,7 +1917,7 @@ function switchRoad() {
   people = newPeople;
   while (people.length < PEOPLE) people.push(newPerson(90, 170));
   people.push(newPerson(60, 110));
-  people[people.length - 1] = Object.assign(people[people.length - 1], { passenger: true, x: P.roadSide * 22.55, side: P.roadSide, walk: 0, cross: 0, roadWalker: false, shirt: "#ffeb3b" });
+  people[people.length - 1] = Object.assign(people[people.length - 1], { passenger: true, x: P.roadSide * (ROAD_EDGE - 1.6), side: P.roadSide, walk: 0, cross: 0, roadWalker: false, shirt: "#ffeb3b" });
   sideLife = { [n]: { cars: oldCars, people: oldPeople } };
 
   hideActionPanel();
@@ -1911,7 +1982,7 @@ function newRoute() {
 function startDrop() {
   trip.stage = "drop";
   trip.travel = Math.cos(P.heading || 0) >= 0 ? 1 : -1;
-  trip.drop = { s: junctionCenter(trip.T) + trip.travel * 120, x: (P.x < 0 ? -1 : 1) * 22.55 };
+  trip.drop = { s: junctionCenter(trip.T) + trip.travel * 120, x: (P.x < 0 ? -1 : 1) * (ROAD_EDGE - 1.6) };
   say("ঠিক রাস্তায় এসেছ! নীল চিহ্নে থামাও।", 3);
   bell();
 }
@@ -2140,15 +2211,18 @@ function update(dt) {
   // CNG চালানো: গ্যাস থাকলে ইঞ্জিন চলে। ছিনতাইকারী সামনে আড়াআড়ি দাঁড়ালে গাড়ি থেমে যায়।
   const boosting = keys.boost && fuel > 0 && !keys.brake;
   const robberBlocking = !!(P.robber && (P.robber.phase === "block" || P.robber.phase === "steal"));
+  // পুলিশ কাছে এসে CNG-র পেছন ধরলে টান/চালানের শক্তি সামান্য কমে। ছাড়লে সঙ্গে সঙ্গে স্বাভাবিক।
+  const policeGrip = policeChase ? clamp((8.5 - policeChase.gap) / 5.3, 0, 1) : 0;
+  const engineScale = 1 - policeGrip * 0.18;
   if (keys.brake) {
     P.v = P.v > 0 ? Math.max(0, P.v - 30 * dt) : Math.max(-5, P.v - 5 * dt);
   } else if (boosting && fuel > 0) {
     if (P.v < 0) P.v = 0;
-    P.v = Math.min(38, P.v + 29 * dt);
+    P.v = Math.min(38 * engineScale, P.v + 29 * engineScale * dt);
   } else if (keys.go && fuel > 0) {
-    P.v = Math.min(MAX_SPEED, P.v + 9 * dt);
+    P.v = Math.min(MAX_SPEED * engineScale, P.v + 9 * engineScale * dt);
   } else {
-    P.v = P.v > 0 ? Math.max(0, P.v - (fuel <= 0 ? 11 : 5) * dt) : Math.min(0, P.v + 8 * dt);
+    P.v = P.v > 0 ? Math.max(0, P.v - (fuel <= 0 ? 11 : 5 + policeGrip * 1.25) * dt) : Math.min(0, P.v + 8 * dt);
   }
   // The robber physically blocks the road for the short theft animation.
   if (robberBlocking) P.v = 0;
@@ -2441,7 +2515,7 @@ function update(dt) {
   if (!sharedFollower) {
     if (nextStation <= 0) {
       let s = P.s + 130;
-      const side = P.roadSide || -1; stations.push({ s, side, x: side * 22.65, used: false });
+      const side = P.roadSide || -1; stations.push({ s, side, x: side * (ROAD_EDGE - 1.6), used: false });
       nextStation = rand(250, 400);
     }
     stations = stations.filter(st => st.s > P.s - 45);
@@ -2466,8 +2540,8 @@ function updatePoliceChase(dt, previousS) {
   const enteringJunction = Math.abs(P.s-js)<14 && Math.abs(previousS-js)>=14;
   if (enteringJunction && !policeChecked.has(idx)) policeChecked.add(idx);
   if (!policeChase && enteringJunction && Math.abs(P.v)>3 && idx%2===0 && signalFor(js)==="red") {
-    policeChase={ gap:15, time:0, escape:0, lastDirection:0, lastFlip:-10, x:P.x-3, grabTime:0 };
-    say("লাল সিগন্যাল ভেঙেছ! পুলিশ পিছু নিয়েছে—← → পালাও!",4.2);
+    policeChase={ gap:10.5, time:0, escape:0, lastDirection:0, lastFlip:-10, x:P.x-3, grabTime:0 };
+    say("লাল সিগন্যাল ভেঙেছ! ট্রাফিক পুলিশ দৌড়ে পিছু নিয়েছে—← → পালা করে চাপো!",4.2);
     shout("পুলিশ পিছু নিয়েছে!");
     tone(520,0,0.18,"square",0.09,760);
   }
@@ -2476,33 +2550,36 @@ function updatePoliceChase(dt, previousS) {
   c.time+=dt;
   const steer=keys.left&&!keys.right?-1:keys.right&&!keys.left?1:0;
   if (steer && steer!==c.lastDirection) {
-    if (c.lastDirection && c.time-c.lastFlip<2.5) c.escape=Math.min(100,c.escape+31);
-    else c.escape=Math.max(c.escape,8);
+    if (c.lastDirection && c.time-c.lastFlip<2.5) c.escape=Math.min(100,c.escape+38);
+    else c.escape=Math.max(c.escape,7);
     c.lastDirection=steer;
     c.lastFlip=c.time;
   }
-  if (steer) c.escape=Math.min(100,c.escape+2.8*dt);
-  else c.escape=Math.max(0,c.escape-7.0*dt);
-  c.x += clamp((P.x+Math.sin(c.time*6)*2.1)-c.x,-7*dt,7*dt);
-  const closeRate=Math.abs(P.v)>17?1.15:Math.abs(P.v)>8?1.85:2.7;
-  c.gap-=closeRate*dt;
-  if(c.gap<3.2) c.gap=2.4;
-  c.grabTime = c.gap < 3.2 ? (c.grabTime || 0) + dt : 0;
-  P.policeLift = clamp((7.8-c.gap)/6.2,0,1) * 0.62;
-  P.policeRoll = P.policeLift * (Math.sin(c.time*12)*0.13 + steer*0.16);
+  if (steer) c.escape=Math.min(100,c.escape+3.2*dt);
+  else c.escape=Math.max(0,c.escape-4.2*dt);
+  // The officer runs behind the CNG and tracks its lane with a small, natural side-to-side correction.
+  const lateralTarget=P.x-Math.cos(P.heading||0)*1.6;
+  c.x += clamp(lateralTarget-c.x,-5.5*dt,5.5*dt);
+  const speed=Math.abs(P.v);
+  const closeRate=speed>22?0.95:speed>12?1.35:speed>6?1.95:2.6;
+  c.gap=Math.max(2.35,c.gap-closeRate*dt);
+  const grabbing=c.gap<3.8;
+  c.grabTime=grabbing?(c.grabTime||0)+dt:0;
+  const grip=clamp((8.5-c.gap)/5.3,0,1);
+  P.policeLift=grip*0.13;
+  P.policeRoll=grip*(Math.sin(c.time*15)*0.085+steer*0.10);
   if (c.escape>=100) {
     policeChase=null; P.policeLift=0; P.policeRoll=0;
-    say("দারুণ! অনেক কষ্টে ট্রাফিক পুলিশকে ফাঁকি দিয়েছ!",3.0);
-    shout("পুলিশকে ফাঁকি!");
+    say("পুলিশকে ঝেড়ে ফেলেছ! CNG-র গতি আবার স্বাভাবিক!",3.0);
+    shout("পুলিশ ছিটকে গেল!");
     [520,680,820].forEach((f,i)=>tone(f,i*0.08,0.14,"triangle",0.07));
     return;
   }
-  if (c.grabTime > 1.55) {
+  if (c.grabTime > 4.2) {
     policeChase=null;
     gameOver("ট্রাফিক পুলিশ CNG ধরে ফেলেছে!");
   }
 }
-
 // ধাক্কা খাওয়া মানুষগুলো হাঁটে না: ধাক্কা সামলে দৌড়ে CNGর পেছনে আসে।
 function updateChasers(dt) {
   for (let i = chasers.length - 1; i >= 0; i--) {
@@ -2514,7 +2591,6 @@ function updateChasers(dt) {
     const distance = Math.hypot(dx, ds);
     if (distance > ESCAPE_GAP) {
       chasers.splice(i, 1);
-      say("একজনকে পেছনে ফেলে এসেছ!", 1.6);
       continue;
     }
     if (distance > 0.001) {
@@ -2884,18 +2960,18 @@ function drawBuilding(I, side, z, n) {
   const walls = ["#b8785c", "#d5b892", "#9eafa7", "#b3a0a0", "#c9a16a", "#91a4b5", "#c9c3b9", "#b5a27f"];
   const signs = ["#b72f2b", "#087c70", "#2457a6", "#b86a1d", "#773f83"];
   const h = 18 + ((((n * 19) % 5) + 5) % 5) * 3.5 + ((((n % 3) + 3) % 3) * 1.5);
-  const x = side * 42.5;
-  const face = side * 34.15;
+  const x = side * 49.0;
+  const face = side * 40.75;
   const base = walls[((n % walls.length) + walls.length) % walls.length];
   box(I, x, h/2, z, 16.5, h, 18, base);
   box(I, x, h + 0.22, z, 17.0, 0.42, 18.6, "#57534e");
   // Roof parapet, water tanks and small rooftop utility rooms.
   box(I, x, h + 0.58, z, 16.8, 0.42, 18.4, "#8b8176");
   if (n % 3 === 0) {
-    box(I, side * 42.5, h + 1.6, z - 4.5, 5.4, 2.0, 5.8, "#aaa49a");
-    for (const dz of [-5, 5]) box(I, side * 42.5, h + 2.85, z + dz, 1.3, 1.0, 1.3, "#547b86");
+    box(I, side * 49.0, h + 1.6, z - 4.5, 5.4, 2.0, 5.8, "#aaa49a");
+    for (const dz of [-5, 5]) box(I, side * 49.0, h + 2.85, z + dz, 1.3, 1.0, 1.3, "#547b86");
   } else if (n % 3 === 1) {
-    box(I, side * 46.4, h + 1.55, z + 3.7, 2.0, 2.1, 2.0, "#596e75");
+    box(I, side * 52.9, h + 1.55, z + 3.7, 2.0, 2.1, 2.0, "#596e75");
   }
   // Ground-floor retail units: glass fronts, rolling shutters and deep awnings.
   box(I, face, 1.7, z, 0.22, 3.0, 16.0, "#4f4540");
@@ -2965,17 +3041,17 @@ function segments(near, far, gap) {   // দুই মোড়ের মাঝ�
 }
 
 function drawCrossing(R, z) {
-  box(R,0,-0.54,z,56,1.03,CROSS_HALF*2,"#454a4a");
-  box(R,0,0.006,z,56,0.035,CROSS_HALF*2,"#4d5252");
-  for (let x=-22.4; x<=22.4; x+=3.2) for (const zz of [-22,22])
+  box(R,0,-0.54,z,64,1.03,CROSS_HALF*2,"#454a4a");
+  box(R,0,0.006,z,64,0.035,CROSS_HALF*2,"#4d5252");
+  for (let x=-22.4; x<=22.4; x+=3.2) for (const zz of [-25.5,25.5])
     if (Math.abs(x)>2) box(R,x,0.045,z+zz,1.55,0.035,3.0,"#f0ede2");
-  for (let zz=-22.4; zz<=22.4; zz+=3.2) for (const xx of [-26.5,26.5])
+  for (let zz=-22.4; zz<=22.4; zz+=3.2) for (const xx of [-30.5,30.5])
     if (Math.abs(zz)>2) box(R,xx,0.045,z+zz,2.4,0.035,1.55,"#f0ede2");
 }
 
 // একটা দিক থেকে আসা গাড়ির জন্য সিগন্যাল (a = আসার দিক)
 function drawSignal(R, z, a, sig) {
-  const x = -a*27, sz = z - a*27;
+  const x = -a*31, sz = z - a*31;
   box(R,x,3.2,sz,0.45,6.4,0.45,"#3a4042");
   box(R,x,8.6,sz-a*0.1,2.5,5.6,0.6,"#f2c52d");
   box(R,x,8.6,sz,2.1,5.2,0.8,"#111517");
@@ -2991,98 +3067,106 @@ function drawStreet(R, ps, crossAt) {
   const isCross = crossAt !== null;
   const near = ps - 190, far = ps + 190;
   const road = segments(near, far, CROSS_HALF);
-  const walk = segments(near, far, isCross ? 33.8 : CROSS_HALF);
+  const walk = segments(near, far, isCross ? 40.5 : CROSS_HALF);
+  // প্রশস্ত, মসৃণ ধূসর অ্যাসফল্ট—প্রতি দিকে তিনটি পরিষ্কার লেন।
   for (const q of road) for (const side of [-1,1]) {
     const z = ps - q.mid;
-    box(R, side*13.0, -0.56, z, 25.2, 1.05, q.len, "#484e4f");
-    box(R, side*13.0, -0.015, z, 24.8, 0.035, q.len, "#555b5b");
-    box(R, side*25.0, 0.018, z, 0.20, 0.045, q.len, "#e2d9b5");
-    box(R, side*1.78, 0.018, z, 0.14, 0.045, q.len, "#d4c58f");
+    box(R, side*14.75, -0.56, z, 28.9, 1.05, q.len, "#515758");
+    box(R, side*14.75, -0.015, z, 28.55, 0.035, q.len, "#5b6261");
+    box(R, side*28.72, 0.018, z, 0.20, 0.045, q.len, "#e6e1d0");
+    // মাঝখানে উঁচু দেয়াল নয়—রেফারেন্সের মতো রাস্তার উপর painted divider।
+    box(R, side*1.00, 0.020, z, 0.12, 0.025, q.len, "#e4c64b");
+    box(R, side*27.25, 0.020, z, 0.12, 0.025, q.len, "#d7d4c8");
   }
   drawRoadDamage(R, ps, near, far, crossAt);
+  // লালচে ইটের ফুটপাত, উঁচু কংক্রিট curb এবং tile joint।
   for (const q of walk) for (const side of [-1,1]) {
     const z = ps - q.mid;
-    box(R, side*25.45, 0.22, z, 0.62, 0.42, q.len, "#d8d0bd");
-    box(R, side*29.55, -0.29, z, 8.3, 0.66, q.len, "#9c7762");
-    box(R, side*29.55, 0.055, z, 8.0, 0.035, q.len, "#b58e76");
+    box(R, side*29.45, 0.22, z, 0.70, 0.42, q.len, "#d8d0bd");
+    box(R, side*35.0, -0.29, z, 10.25, 0.66, q.len, "#956c58");
+    box(R, side*35.0, 0.055, z, 10.0, 0.035, q.len, "#b1846d");
   }
-  // Faded but clear dashed lane separators, with natural gaps between markings.
+  // ছয় লেনের সাদা dashed marking; লাইনগুলো গাড়ির গতিপথের সঙ্গে মেলে।
   aroundJunctions(near, far, 31, 10.5, (ss, k) => {
     const z = ps - ss;
     for (const side of [-1, 1]) {
-      for (const laneX of [9.7, 17.3]) {
-        box(R, side * laneX, 0.012, z, 0.13, 0.018, 3.15,
-          (k % 4 === 0) ? "#d5d3c9" : "#c8c8c0");
+      for (const laneX of [10.0, 19.5]) {
+        box(R, side * laneX, 0.024, z, 0.15, 0.025, 3.55,
+          (k % 4 === 0) ? "#e5e3da" : "#d4d5cf");
       }
+      // outer lane edge dash in a lighter tint
+      box(R, side * 27.0, 0.023, z, 0.10, 0.022, 3.2, "#bfc3c0");
     }
   });
-  // মোড়ের আগে থামার দাগ আর দিক-তীর, পাশে বাস স্টপ
+  // মোড়ের আগের stop line, lane arrow ও roadside bus shelter।
   aroundJunctions(near, far, CROSS_HALF+1, 200, (ss,k,dir) => {
     const z = ps-ss;
-    box(R, -dir*13, 0.03, z, 22, 0.04, 0.45, "#f0ede2");
-    for (const x of [5,13,21]) {
+    box(R, -dir*15, 0.03, z, 27, 0.04, 0.45, "#f0ede2");
+    for (const x of [7,16,25]) {
       const zz = z - dir*9;
       box(R, -dir*x, 0.03, zz, 0.3, 0.035, 3.2, "#e9e6da");
       for (const a of [-1,1]) box(R, -dir*x + a*0.35, 0.03, zz - dir*1.3, 0.28, 0.036, 0.9, "#e9e6da", 0, 0);
     }
   });
-  aroundJunctions(near, far, 52, 200, (ss,k,dir) => {
-    const z = ps-ss, x = -dir*30.6;
-    box(R, x, 2.9, z, 2.6, 0.2, 7, "#1565c0");
+  aroundJunctions(near, far, 58, 200, (ss,k,dir) => {
+    const z = ps-ss, x = -dir*35.0;
+    box(R, x, 2.9, z, 2.8, 0.2, 7, "#1565c0");
     for (const dz of [-3.2,3.2]) box(R, x-dir*1.0, 1.5, z+dz, 0.15, 2.9, 0.15, "#cfd8dc");
     box(R, x-dir*0.9, 1.0, z, 0.12, 1.5, 6.4, "#90caf9");
     box(R, x-dir*0.4, 0.55, z, 0.7, 0.15, 5.6, "#8d6e63");
   });
-  // ফুটপাতের টালি আর হলুদ-কালো কিনারা
-  aroundJunctions(near, far, isCross ? 37.5 : 29, 7, (ss,k) => {
+  // ফুটপাতের হলুদ-কালো curb এবং ইটের tile joints।
+  aroundJunctions(near, far, isCross ? 42 : 29, 7, (ss,k) => {
     const z = ps - ss;
     for (const side of [-1,1]) {
-      for (const tx of [-2.8,0,2.8]) box(R, side*(29.55+tx), 0.082, z, 0.055, 0.025, 6.7, k%2 ? "#d0a58c" : "#795f50");
-      box(R, side*25.25, 0.15, z, 0.98, 0.35, 6.8, k%2 ? "#171b1e" : "#edc536");
+      for (const tx of [-3.2,0,3.2]) box(R, side*(35.0+tx), 0.082, z, 0.055, 0.025, 6.7, k%2 ? "#d0a58c" : "#795f50");
+      box(R, side*29.35, 0.15, z, 1.05, 0.35, 6.8, k%2 ? "#171b1e" : "#edc536");
     }
   });
-  // মাঝখানের ডিভাইডার আর গাছ
-  aroundJunctions(near, far, 37, 12, (ss,k) => {
+  // দূরে ছোট ছোট landscaped island, কাছে রাস্তা খোলা ও uninterrupted থাকবে।
+  aroundJunctions(near, far, 42, 78, (ss,k) => {
     const z = ps - ss;
-    box(R, 0, 0.05, z, 4.45, 0.82, 11.8, "#c8c2b6");
-    box(R, 0, 0.48, z, 4.12, 0.12, 11.45, "#ded8c9");
-    for (const side of [-1,1]) box(R, side*2.18, 0.43, z, 0.12, 0.62, 11.35, k%2 ? "#171b1e" : "#edc536");
-    if (k%2===0) {
-      ball(R, -0.55, 1.00, z, 0.72, 0.78, 0.72, "#397b39");
-      ball(R, 0.55, 0.98, z-1.6, 0.68, 0.70, 0.68, "#4c9147");
+    box(R, 0, 0.045, z, 1.85, 0.20, 8.2, "#bdb8aa");
+    box(R, 0, 0.17, z, 1.62, 0.12, 7.85, "#d6d0c0");
+    if (k % 2 === 0) {
+      ball(R, -0.18, 0.72, z, 0.52, 0.62, 0.58, "#397b39");
+      ball(R, 0.24, 0.68, z-1.35, 0.48, 0.55, 0.52, "#4c9147");
     }
   });
+  // অতিরিক্ত lane dashes and turning arrows.
   aroundJunctions(near, far, 35, 8, ss => {
-    for (const side of [-1,1]) for (const lx of [9,17]) box(R, side*lx, 0.026, ps-ss, 0.15, 0.035, 3.9, "#e9e6da");
+    for (const side of [-1,1]) for (const lx of [10,19.5]) box(R, side*lx, 0.026, ps-ss, 0.15, 0.035, 3.9, "#e9e6da");
   });
-  // দালান, দোকান, গাছ, ঠেলাগাড়ি
-  aroundJunctions(near, far, isCross ? 64 : 44, 20, (ss,k0,dir) => {
+  // ঢাকার দোকান, বইয়ের স্টল, গাছ ও বিদ্যুতের তার।
+  aroundJunctions(near, far, isCross ? 69 : 48, 20, (ss,k0,dir) => {
     const k = isCross ? k0 + 1 : k0;
     for (const side of [-1,1]) {
       const n = k*2 + (side*dir > 0 ? 1 : 0), id = Math.abs(n*7+11);
       drawBuilding(R, side, ps-ss, id);
       const z = ps - ss - dir*9;
       if (k%2===0) {
-        box(R,side*31.5,2.05,z,0.42,4.1,0.42,"#604a38");
-        ball(R,side*31.5,4.55,z,1.85,3.65,1.85,n%4===0?"#286b36":"#31793b");
-        ball(R,side*31.5,6.15,z-0.12,1.42,2.75,1.42,"#397f3f");
-        ball(R,side*31.5,7.15,z-0.20,0.92,1.75,0.92,"#478b48");
+        box(R,side*36.3,2.05,z,0.42,4.1,0.42,"#604a38");
+        ball(R,side*36.3,4.55,z,1.85,3.65,1.85,n%4===0?"#286b36":"#31793b");
+        ball(R,side*36.3,6.15,z-0.12,1.42,2.75,1.42,"#397f3f");
+        ball(R,side*36.3,7.15,z-0.20,0.92,1.75,0.92,"#478b48");
       } else {
-        box(R,side*32.2,3.4,z,0.18,6.8,0.18,"#4b4c46");
-        box(R,side*32.2,6.7,z,1.3,0.14,0.14,"#4b4c46");
+        box(R,side*37.2,3.4,z,0.18,6.8,0.18,"#4b4c46");
+        box(R,side*37.2,6.7,z,1.3,0.14,0.14,"#4b4c46");
       }
       if (n%3===1) {
-        const sx=side*28.35, sz=ps-ss+dir*3, kind=n%2;
+        const sx=side*33.65, sz=ps-ss+dir*3, kind=n%2;
         box(R,sx,0.72,sz,2.45,0.22,3.2,"#8a5a35");
         box(R,sx,1.12,sz,2.55,0.08,3.28,kind===0?"#d9aa55":"#d6d0b6");
         for (const wx of [-0.82,0.82]) ball(R,sx+wx,0.34,sz-1.2,0.42,0.42,0.42,"#20272a");
         box(R,sx,2.12,sz,2.9,0.16,3.55,kind===0?"#e7a52f":"#d43e32");
         for (let bowl=0;bowl<3;bowl++) ball(R,sx+(bowl-1)*0.62,1.27,sz-0.6+(bowl%2)*0.75,0.38,0.18,0.38,"#d7c08a");
         box(R,sx+side*0.95,1.05,sz+0.9,0.12,1.75,0.12,"#4b4840");
+        // colourful book-stack display on the front of the roadside stall
+        for (let book=0;book<5;book++) box(R,sx-0.82+book*0.40,1.34,sz-1.58,0.30,0.48,0.06,["#e53935","#f9a825","#1e88e5","#43a047","#8e24aa"][book]);
       }
       if (n%3===0) {
-        ball(R,side*26.25,0.30,z+3.6,0.62,0.48,0.72,"#252a28");
-        box(R,side*26.15,0.08,z+4.9,0.75,0.10,0.34,"#c2a65e");
+        ball(R,side*30.8,0.30,z+3.6,0.62,0.48,0.72,"#252a28");
+        box(R,side*30.7,0.08,z+4.9,0.75,0.10,0.34,"#c2a65e");
       }
     }
   });
@@ -3090,60 +3174,100 @@ function drawStreet(R, ps, crossAt) {
   aroundJunctions(near, far, 40, 32, ss => {
     const z = ps - ss;
     for (const side of [-1,1]) {
-      box(R,side*30.7,4.7,z,0.16,9.4,0.16,"#37454a");
-      box(R,side*29.8,9.2,z,1.8,0.16,0.25,"#37454a");
-      ball(R,side*29.0,9.08,z,0.38,0.24,0.4,isNightTime()?"#fff0b4":"#9ba7a6");
+      box(R,side*39.0,4.7,z,0.16,9.4,0.16,"#37454a");
+      box(R,side*38.1,9.2,z,1.8,0.16,0.25,"#37454a");
+      ball(R,side*37.3,9.08,z,0.38,0.24,0.4,isNightTime()?"#fff0b4":"#9ba7a6");
     }
   });
-  // বিদ্যুতের খুঁটি আর তার
+  // বিদ্যুতের খুঁটি ও ঝুলে থাকা তার
   aroundJunctions(near, far, 37, 38, ss => {
     const z = ps - ss;
     for (const side of [-1,1]) {
-      box(R,side*33.2,5.5,z,0.22,11,0.22,"#4a4e4b");
-      box(R,side*32.2,10.8,z,2.2,0.16,0.16,"#3c4242");
+      box(R,side*41.0,5.5,z,0.22,11,0.22,"#4a4e4b");
+      box(R,side*40.0,10.8,z,2.2,0.16,0.16,"#3c4242");
     }
-    for (const y of [10.0,10.45,10.9]) box(R,0,y,z,65,0.035,0.045,"#303739");
+    for (const y of [10.0,10.45,10.9]) box(R,0,y,z,81,0.035,0.045,"#303739");
   });
   // দূরের দালান
-  aroundJunctions(near, far, 78, 44, ss => {
+  aroundJunctions(near, far, 82, 44, ss => {
     const z = ps - ss;
     for (const side of [-1,1]) {
-      box(R,side*62,22,z,18,44,20,"#687c86");
-      box(R,side*62,44.25,z,18.5,0.45,20.5,"#46545b");
-      if (isNightTime()) for (let y=6;y<41;y+=5) for (const dz of [-6,0,6]) box(R,side*52.8,y,z+dz,0.08,1.25,2.2,"#ffffff");
+      box(R,side*70,22,z,20,44,20,"#687c86");
+      box(R,side*70,44.25,z,20.5,0.45,20.5,"#46545b");
+      if (isNightTime()) for (let y=6;y<41;y+=5) for (const dz of [-6,0,6]) box(R,side*59.8,y,z+dz,0.08,1.25,2.2,"#ffffff");
     }
   });
-  // স্পিড ব্রেকার: গোল ঢিবির মতো
+  // স্পিড ব্রেকার: পুরো প্রশস্ত রাস্তায় হলুদ-কালো উঁচু ঢেউ।
   for (let n = junctionIndex(near) - 1; speedBreakerAt(n) < far; n++) {
     const z = ps - speedBreakerAt(n);
     if (speedBreakerAt(n) < near) continue;
     const slices = 8, slice = BREAKER_LEN / slices;
     for (let i = 0; i < slices; i++) {
       const dz = -BREAKER_LEN/2 + slice*(i+0.5), h = breakerShape(dz);
-      for (let x=-22.8, k=0; x<=23; x+=3.8, k++) box(R,x,h/2,z+dz,3.8,h,slice+0.02,k%2?"#f5d34a":"#202628");
+      for (let x=-27.0, k=0; x<=27.1; x+=4.5, k++) box(R,x,h/2,z,4.5,h,slice+0.02,k%2?"#f5d34a":"#202628");
     }
   }
-  // মোড় আর সিগন্যাল
+  // চার রাস্তার মোড়, corner island ও বড় signal head।
   for (let n = junctionIndex(near); junctionCenter(n) < far; n++) {
     const j = junctionCenter(n), z = ps - j;
     if (isCross && j !== crossAt) { drawCrossing(R, z); continue; }
     if (!isCross) {
       drawCrossing(R, z);
       for (const sx of [-1,1]) for (const sz of [-1,1]) {
-        box(R,sx*29.5,0.18,z+sz*29,5.0,0.35,5.2,"#c4b9a4");
-        box(R,sx*31.6,0.45,z+sz*27,0.32,0.62,0.32,"#edc536");
+        box(R,sx*33.7,0.18,z+sz*32,5.2,0.35,5.6,"#c4b9a4");
+        box(R,sx*36.0,0.45,z+sz*30,0.32,0.62,0.32,"#edc536");
       }
     }
     for (const a of [1,-1]) {
       drawSignal(R, z, a, isCross ? crossSignalFor(j) : signalFor(j));
       if (!isCross && n % 2 === 0) {
-        const cop = place(R,-a*23.4,0,z+a*27,-a*Math.PI/2);
+        const cop = place(R,-a*26.5,0,z+a*30,-a*Math.PI/2);
         drawHuman(cop,"#173e68",0.08,true);
         box(cop,0,1.48,-0.02,0.60,0.20,0.34,"#f0c83b");
         box(cop,0,2.00,-0.02,0.47,0.12,0.47,"#ffffff");
         box(cop,0,1.08,0.0,0.58,0.12,0.34,"#dfe7ef");
       }
     }
+  }
+}
+function drawPoliceRunner(M, phase, grabbing) {
+  const run = Math.sin(phase), opposite = Math.cos(phase);
+  const skin = "#9d674f", navy = "#15395c", blue = "#245b89";
+  // torso, reflective vest panels, badge and belt
+  box(M,0,1.18,0,0.60,0.70,0.34,navy);
+  box(M,0,1.20,-0.185,0.47,0.48,0.055,blue);
+  box(M,0,1.38,-0.222,0.25,0.16,0.035,"#f4d35e");
+  box(M,0,0.82,0,0.62,0.13,0.37,"#18242b");
+  box(M,0,0.83,-0.196,0.28,0.12,0.025,"#f4d35e");
+  // face and police cap
+  ball(M,0,1.78,0,0.34,0.39,0.33,skin);
+  box(M,0,2.075,0,0.61,0.14,0.43,navy);
+  box(M,0,2.02,-0.07,0.68,0.075,0.52,blue);
+  box(M,0,1.91,-0.17,0.20,0.045,0.035,"#f5d15b");
+  // knees and shoes pump alternately so the officer visibly runs.
+  for (const side of [-1,1]) {
+    const swing = side * run;
+    const hip = place(M,side*0.16,0.84,0,0,0,swing*0.38);
+    box(hip,0,-0.22,0,0.19,0.44,0.21,navy);
+    const knee = place(hip,0,-0.40,0,0,0,-Math.max(0,-swing)*0.62);
+    box(knee,0,-0.19,-0.015,0.17,0.38,0.18,blue);
+    box(knee,0,-0.40,-0.11,0.21,0.12,0.34,"#20272c");
+  }
+  // Left arm swings while running; right arm reaches toward the CNG rear rail when close.
+  const leftArm = place(M,-0.37,1.43,0,0,0,-run*0.42);
+  box(leftArm,0,-0.18,0,0.16,0.38,0.17,navy);
+  box(leftArm,0,-0.42,-0.02,0.13,0.31,0.14,skin);
+  ball(leftArm,0,-0.59,-0.04,0.14,0.15,0.14,skin);
+  if (grabbing) {
+    // Extended right forearm and hand visibly touch the CNG's rear side.
+    box(M,0.53,1.37,-0.22,0.72,0.17,0.19,navy,0,0.10);
+    box(M,0.84,1.35,-0.28,0.28,0.14,0.15,skin);
+    ball(M,0.99,1.34,-0.30,0.17,0.16,0.17,skin);
+  } else {
+    const arm = place(M,0.37,1.43,0,0,0,run*0.42);
+    box(arm,0,-0.18,0,0.16,0.38,0.17,navy);
+    box(arm,0,-0.42,-0.02,0.13,0.31,0.14,skin);
+    ball(arm,0,-0.59,-0.04,0.14,0.15,0.14,skin);
   }
 }
 
@@ -3380,17 +3504,17 @@ function drawScene() {
     }
   }
   if (policeChase) {
-    const h=P.heading||0, back=Math.min(policeChase.gap*0.25,2.0), grabbing=policeChase.gap<3.2;
-    const side=grabbing?1.7:2.4;
+    const h=P.heading||0;
+    const grabbing=policeChase.gap<3.8;
+    const back=clamp(policeChase.gap*0.72,1.55,7.4);
+    const side=grabbing?1.45:1.85;
     const policeX=P.x-Math.sin(h)*back-Math.cos(h)*side;
     const ds=-Math.cos(h)*back+Math.sin(h)*side;
-    const pm=place(I,policeX,grabbing?0.25:0,-ds,-h,grabbing?0.3:0,0);
-    drawHuman(pm,"#173e68",Math.sin(clock*12)*0.7,true);
-    box(pm,0,1.48,-0.02,0.60,0.20,0.34,"#f0c83b");
-    box(pm,0,2.0,0,0.47,0.12,0.47,"#ffffff");
+    const pm=place(I,policeX,0.02,-ds,-h,grabbing?0.08:Math.sin(clock*13)*0.035,grabbing?0.08:Math.sin(clock*13)*0.05);
+    drawPoliceRunner(pm,clock*14,grabbing);
   }
   for (const st of stations) {
-    const z = P.s - st.s, px = st.x || st.side * 22.65;
+    const z = P.s - st.s, px = st.x || st.side * (ROAD_EDGE - 1.6);
     // Bright curb-side CNG checkpoint: pulsing light and active gas-flow animation.
     const refillingHere = activeAction && activeAction.type === "gas" && activeAction.target === st;
     const pulse = 1 + Math.sin(clock * 5.5) * 0.12;
@@ -3448,11 +3572,18 @@ function drawHud() {
   $("todayEarned").textContent = "আজকে " + taka(money);
   $("info").textContent = "❤".repeat(Math.max(0, lives)) + "  " + bn(Math.abs(P.v) * 2) + " কিমি/ঘ";
   $("timeLabel").textContent = dayInfo().name + (isNightTime() ? " · রাত" : "");
-  const pumpNearby = stations.some(st => !st.used && Math.abs(P.s - st.s) < 12 && Math.abs(P.x - (st.x || st.side * 22.65)) < 7);
+  const pumpNearby = stations.some(st => !st.used && Math.abs(P.s - st.s) < 12 && Math.abs(P.x - (st.x || st.side * (ROAD_EDGE - 1.6))) < 7);
   $("charge").textContent = bn(fuel) + "%" + (pumpNearby ? " · পাম্প" : "");
+  const gasColor = fuel > 50 ? "#16bd65" : fuel > 20 ? "#f2b52e" : "#ef4141";
+  const gasDeep = fuel > 50 ? "#0b7040" : fuel > 20 ? "#95600b" : "#8d1717";
+  $("charge").style.background = "linear-gradient(110deg," + gasDeep + "," + gasColor + ")";
+  $("charge").style.borderColor = gasColor;
+  $("charge").style.boxShadow = "0 3px 0 " + gasDeep + ",0 6px 16px #0007";
   $("lightStatus").textContent = "লাইট চার্জ " + bn(lightCharge) + "%" + (headlightsOn ? " · জ্বলছে" : "");
   $("fill").style.width = fuel + "%";
-  $("fill").style.background = fuel > 50 ? "#00c853" : fuel > 20 ? "#ff8f00" : "#d50000";
+  $("fill").style.background = gasColor;
+  $("fill").style.boxShadow = "0 0 8px " + gasColor;
+  $("bar").setAttribute("aria-valuenow", String(Math.round(fuel)));
   $("msg").textContent = messageTime > 0 ? message : "";
   const nextIdx = Math.ceil((P.s + CROSS_HALF - JUNCTION_OFFSET) / JUNCTION_SPACING);
   const stopAt = junctionCenter(nextIdx) - CROSS_HALF - P.s;
@@ -3477,7 +3608,7 @@ function drawHud() {
   $("chaseCount").textContent = robberVisible
     ? (P.robber.phase === "grab" ? "পটকা পল্টু ধরে ফেলছে!" : "পাবলিক পিছে! ১ জন")
     : P.robberWarningTimer > 0 ? "⚠️ পটকা পল্টু আসছে!"
-    : policeChase ? "পুলিশ পিছে! ← → পালা করে চাপো • " + bn(Math.round(policeChase.escape)) + "%" : "পাবলিক পিছে! " + bn(chasers.length) + " জন";
+    : policeChase ? (policeChase.gap < 3.8 ? "পুলিশ CNG ধরে টানছে! ← → চাপো" : "পুলিশ পিছে! ← → পালা করে চাপো") : "পাবলিক পিছে! " + bn(chasers.length) + " জন";
   map.clearRect(0, 0, 70, 120);
   const dot = (x, s, color, size) => {
     const d = s - P.s;
@@ -3775,7 +3906,7 @@ function packSharedWorld() {
     for (const m of (side.people || [])) addPerson(m, j);
   }
   const packedStations = (stations || []).map(st => {
-    const pos = framePoint(st.x || st.side * 22.65, st.s, f);
+    const pos = framePoint(st.x || st.side * (ROAD_EDGE - 1.6), st.s, f);
     return { ...st, x: pos.x, s: pos.s };
   });
   let robber = null;
