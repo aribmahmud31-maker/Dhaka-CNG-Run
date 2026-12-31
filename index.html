@@ -411,6 +411,42 @@ body.menu-open #actionPanel, body.menu-open #tripBanner, body.menu-open #signalC
 
 </style>
 
+
+<style id="cng-navigation-visual-fixes">
+  #chaseCount {
+    background:linear-gradient(135deg,rgba(10,105,174,.97),rgba(7,54,112,.97)) !important;
+    border:2px solid rgba(120,205,255,.95) !important;
+    color:#fff !important;
+    box-shadow:0 5px 18px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.25) !important;
+    text-shadow:0 1px 3px #001d36 !important;
+  }
+  #tripBanner {
+    top:clamp(52px,8vh,76px) !important;
+    max-width:min(56vw,760px) !important;
+    padding:7px 14px !important;
+    border-radius:14px !important;
+    background:linear-gradient(135deg,rgba(7,88,151,.96),rgba(5,48,99,.96)) !important;
+    border:1.5px solid rgba(130,210,255,.9) !important;
+    box-shadow:0 5px 16px rgba(0,0,0,.38) !important;
+    font-size:clamp(11px,1.35vw,17px) !important;
+    line-height:1.35 !important;
+  }
+  #map {
+    width:clamp(112px,10vw,146px) !important;
+    height:clamp(112px,10vw,146px) !important;
+    top:clamp(82px,12vh,112px) !important;
+    right:clamp(12px,1.8vw,28px) !important;
+    border-radius:50% !important;
+    border:2px solid rgba(223,246,249,.9) !important;
+    background:#071820 !important;
+    box-shadow:0 0 0 3px rgba(0,0,0,.35),0 8px 24px rgba(0,0,0,.42) !important;
+  }
+  #msg { max-width:min(42vw,620px) !important; }
+  @media (max-aspect-ratio: 1/1) {
+    #map { width:104px !important; height:104px !important; top:72px !important; right:8px !important; }
+    #tripBanner { max-width:60vw !important; }
+  }
+</style>
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -424,7 +460,7 @@ body.menu-open #actionPanel, body.menu-open #tripBanner, body.menu-open #signalC
 <div id="chaseCount" style="display:none;color:#fff;font-weight:bold;font-size:14px"></div>
 <div id="bar"><div id="fill"></div></div>
 </div>
-<canvas height="120" id="map" style="position:fixed;inset:auto;right:8px;top:58px;width:70px;height:120px" width="70"></canvas>
+<canvas height="180" id="map" style="position:fixed;inset:auto;right:8px;top:58px;width:70px;height:120px" width="180" aria-label="রাস্তা, যাত্রী, গ্যাস ও গন্তব্যের ম্যাপ"></canvas>
 <div id="msg"></div>
 <div id="signalChip" hidden></div>
 <div id="tripBanner" hidden></div>
@@ -852,7 +888,7 @@ function draw(shape, parent, x, y, z, w, h, d, color, rx, rz) {
   if (cam) {
     const ax = m[12] - cam.x, az = m[14] - cam.z, r = 0.5 * Math.hypot(w, h, d);
     const f = ax * cam.fx + az * cam.fz;
-    if (f < -r || f > 235 + r || Math.abs(ax * cam.fz - az * cam.fx) > Math.max(0, f) * cam.tan + r * 1.6 + 4) return;
+    if (f < -r || f > 275 + r || Math.abs(ax * cam.fz - az * cam.fx) > Math.max(0, f) * cam.tan + r * 1.6 + 4) return;
   }
   for (let i = 0; i < 3; i++) { m[i] *= w; m[4+i] *= h; m[8+i] *= d; }
   // Mobile GPUs can draw thousands of repeated city primitives in just three instanced batches.
@@ -1552,7 +1588,7 @@ function gameOver(reason) {
 function refuelAtStation() {
   if (state !== "playing") return;
   if (activeAction && activeAction.type === "gas") return;
-  if (activeAction && activeAction.type === "passenger") { say("আগে যাত্রী ওঠা শেষ হতে দাও।", 1.6); return; }
+  if (activeAction && activeAction.type === "passenger") { return; }
   const st = stations.find(s => {
     if (s.used) return false;
     const d = localDelta(s.x || s.side * 22.6, s.s);
@@ -1584,17 +1620,17 @@ function updatePassengerPickup(dt) {
   if (!candidate || Math.abs(P.v) > 0.48) {
     if (activeAction && activeAction.type === "passenger") {
       hideActionPanel();
-      if (candidate) say("CNG নড়েছে—যাত্রী ওঠা থেমে গেছে। আবার থামাও।", 1.6);
+      /* Boarding progress resets silently; route banner stays clear. */
     }
     if (candidate && Math.abs(P.v) > 0.48 && Math.abs(P.v) < 2.2 && !candidate.stopWarned) {
-      say("যাত্রী তুলতে হলুদ পয়েন্টে CNG থামিয়ে রাখো।", 1.8);
+      // No yellow pickup popup; passenger marker and blue guidance banner are enough.
       candidate.stopWarned = true;
     }
     return;
   }
   if (!activeAction || activeAction.type !== "passenger" || activeAction.target !== candidate) {
     activeAction = { type: "passenger", target: candidate, elapsed: 0, duration: 0.7 };
-    say("যাত্রী উঠছে—CNG থামিয়ে রাখো!", 2.0);
+    // Boarding status is shown only in the compact progress panel.
   }
   activeAction.elapsed += dt;
   const percent = activeAction.elapsed / activeAction.duration * 100;
@@ -1607,7 +1643,7 @@ function updatePassengerPickup(dt) {
     trip = newRoute();
     earn(FARE);
     bell();
-    say("যাত্রী: “মামা, " + trip.place + " যাবো!” উপরের দিক দেখে চালাও।", 4);
+    // Route instructions appear in the blue banner (including the next turn).
   }
 }
 
@@ -1976,7 +2012,23 @@ function newRoute() {
   const first = travel > 0 ? Math.ceil((P.s + CROSS_HALF - JUNCTION_OFFSET) / JUNCTION_SPACING)
                            : Math.floor((P.s - CROSS_HALF - JUNCTION_OFFSET) / JUNCTION_SPACING);
   P.approach = travel;
-  return { place: pick(PLACES), turn: pick(["L", "R", "S"]), n, T: first + travel * (n - 1), travel, stage: "go", drop: null };
+  const turn = pick(["L", "R", "S"]);
+  const secondTurn = pick(["L", "R", "S"].filter(t => t !== turn));
+  return { place: pick(PLACES), turn, secondTurn, n, T: first + travel * (n - 1), travel, stage: "go", drop: null };
+}
+
+function beginSecondRouteLeg() {
+  if (!trip || !trip.secondTurn) { startDrop(); return; }
+  const travel = Math.cos(P.heading || 0) >= 0 ? 1 : -1;
+  const first = travel > 0
+    ? Math.ceil((P.s + CROSS_HALF - JUNCTION_OFFSET) / JUNCTION_SPACING)
+    : Math.floor((P.s - CROSS_HALF - JUNCTION_OFFSET) / JUNCTION_SPACING);
+  trip.stage = "go2";
+  trip.travel = travel;
+  trip.T = first;
+  trip.turn = trip.secondTurn;
+  trip.secondTurn = null;
+  P.approach = travel;
 }
 
 function startDrop() {
@@ -1990,10 +2042,12 @@ function startDrop() {
 function updateRoute() {
   if (junctionDistance(P.s) > CROSS_HALF + 4 && Math.abs(P.v) > 2) P.approach = Math.sign(P.v * Math.cos(P.heading || 0)) || 1;
   if (!trip) return;
-  if (trip.stage === "go") {
+  if (trip.stage === "go" || trip.stage === "go2") {
     if (trip.travel * (P.s - junctionCenter(trip.T)) > CROSS_HALF + 4) {
-      if (trip.turn === "S") startDrop();
-      else wrongWay("মোড়ে না ঘুরে সোজা চলে গেছ!");
+      if (trip.turn === "S") {
+        if (trip.stage === "go" && trip.secondTurn) beginSecondRouteLeg();
+        else startDrop();
+      } else wrongWay("মোড়ে না ঘুরে সোজা চলে গেছ!");
     }
     return;
   }
@@ -2010,8 +2064,10 @@ function routeTurned(dir, n) {
   if (!trip) return;
   const turned = dir * (P.approach || 1) > 0 ? "R" : "L";
   P.approach = Math.cos(P.heading) >= 0 ? 1 : -1;
-  if (trip.stage === "go" && n === trip.T && turned === trip.turn) startDrop();
-  else wrongWay("ভুল রাস্তায় ঢুকেছ!");
+  if ((trip.stage === "go" || trip.stage === "go2") && n === trip.T && turned === trip.turn) {
+    if (trip.stage === "go" && trip.secondTurn) beginSecondRouteLeg();
+    else startDrop();
+  } else wrongWay("ভুল রাস্তায় ঢুকেছ!");
 }
 
 // ভুল জায়গায় নিলে যাত্রী নেমে মারে
@@ -2053,7 +2109,7 @@ function updateBeaten(dt) {
 // রাস্তার উপর দিক দেখানো তীর আর নামার জায়গা
 function drawRouteMarks(I) {
   if (!trip) return;
-  if (trip.stage === "go") {
+  if (trip.stage === "go" || trip.stage === "go2") {
     const s = junctionCenter(trip.T) - trip.travel * 34;
     const yaw = (trip.travel > 0 ? 0 : Math.PI) + (trip.turn === "R" ? -Math.PI / 2 : trip.turn === "L" ? Math.PI / 2 : 0);
     const M = place(I, P.x < 0 ? -9 : 9, 0.07, P.s - s, yaw);
@@ -2710,6 +2766,18 @@ function drawDriverCockpit(M) {
   }
   box(M, 0, 2.045, -1.12, 1.48, 0.09, 0.09, "#e2c44b");
   box(M, 0, 1.30, -1.10, 1.42, 0.09, 0.10, "#263b34");
+  // Strong A-pillars, a slim top seal and glass-reflection streaks make the
+  // driver's eye view read as the inside of an enclosed CNG, without blocking the road.
+  for (const side of [-1, 1]) {
+    box(M, side * 0.88, 1.66, -1.08, 0.105, 0.86, 0.12, "#1e3734");
+    box(M, side * 0.82, 1.72, -1.145, 0.025, 0.46, 0.025, "#8fc7c8");
+    box(M, side * 0.57, 1.94, -1.145, 0.27, 0.025, 0.025, "#8fc7c8");
+  }
+  box(M, 0, 2.10, -1.09, 1.70, 0.10, 0.12, "#1b3432");
+  // Rear-view mirror and its short roof stem.
+  box(M, 0, 1.99, -0.58, 0.055, 0.22, 0.055, "#303c3d");
+  box(M, 0, 1.88, -0.60, 0.42, 0.17, 0.085, "#192b30");
+  box(M, 0, 1.90, -0.65, 0.32, 0.095, 0.025, "#77a9b0");
   // Fork turns with the handlebar; the front tyre is visible below the dash.
   const steering = place(M, 0, 1.31, -0.98, steer);
   box(steering, 0, -0.20, -0.05, 0.12, 0.42, 0.12, "#aeb8b7", -0.12, 0);
@@ -2991,10 +3059,15 @@ function drawBuilding(I, side, z, n) {
   for (let floor=0; floor<Math.min(floors,5); floor++) {
     const y = 6.0 + floor*4.35;
     if (y > h-1.2) continue;
-    for (const dz of [-4.6, 4.6]) {
+    for (const dz of [-5.5, 0, 5.5]) {
       const glass = isNightTime() ? "#ffffff" : (n%2 ? "#75a9b9" : "#9bc4c8");
-      box(I, face + side*0.08, y, z + dz, 0.12, 1.65, 3.0, glass);
-      if(isNightTime()) box(I,face-side*0.02,y,z+dz,0.16,1.9,3.3,"#fff3b2");
+      box(I, face + side*0.08, y, z + dz, 0.12, 1.72, 2.75, glass);
+      // Window frame, centre mullion and sill make every upper floor readable.
+      box(I, face + side*0.16, y, z + dz - 1.43, 0.10, 1.86, 0.10, "#e0d4b9");
+      box(I, face + side*0.16, y, z + dz + 1.43, 0.10, 1.86, 0.10, "#e0d4b9");
+      box(I, face + side*0.17, y, z + dz, 0.10, 0.07, 2.85, "#e0d4b9");
+      box(I, face + side*0.19, y - 0.91, z + dz, 0.16, 0.12, 2.96, "#a99c8b");
+      if (isNightTime()) box(I, face + side*0.22, y, z + dz, 0.05, 1.58, 2.55, "#fff0b0");
     }
     box(I, face + side*0.43, y-1.03, z, 0.58, 0.16, 17.0, "#a99c8b");
     if (floor%2===0) box(I, face + side*0.76, y-0.63, z, 0.11, 0.72, 16.2, "#686c68");
@@ -3065,7 +3138,7 @@ function drawSignal(R, z, a, sig) {
 // R = রাস্তার দিক, ps = এই রাস্তায় খেলোয়াড়ের অবস্থান, side0 = পাশের রাস্তা হলে তার মোড়
 function drawStreet(R, ps, crossAt) {
   const isCross = crossAt !== null;
-  const near = ps - 190, far = ps + 190;
+  const near = ps - 220, far = ps + 220;
   const road = segments(near, far, CROSS_HALF);
   const walk = segments(near, far, isCross ? 40.5 : CROSS_HALF);
   // প্রশস্ত, মসৃণ ধূসর অ্যাসফল্ট—প্রতি দিকে তিনটি পরিষ্কার লেন।
@@ -3194,7 +3267,12 @@ function drawStreet(R, ps, crossAt) {
     for (const side of [-1,1]) {
       box(R,side*70,22,z,20,44,20,"#687c86");
       box(R,side*70,44.25,z,20.5,0.45,20.5,"#46545b");
-      if (isNightTime()) for (let y=6;y<41;y+=5) for (const dz of [-6,0,6]) box(R,side*59.8,y,z+dz,0.08,1.25,2.2,"#ffffff");
+      // Distant skyline keeps visible window rows in daylight and at night.
+      for (let y=6, row=0; y<41; y+=5, row++) for (const dz of [-6,0,6]) {
+        const windowColor = isNightTime() && (row + Math.round(dz)) % 3 !== 0 ? "#ffffff" : "#79aeb8";
+        box(R,side*59.78,y,z+dz,0.09,1.35,2.35,windowColor);
+        box(R,side*59.70,y-0.78,z+dz,0.12,0.08,2.48,"#c8c3b8");
+      }
     }
   });
   // স্পিড ব্রেকার: গোল ঢিবির মতো
@@ -3204,7 +3282,11 @@ function drawStreet(R, ps, crossAt) {
     const slices = 8, slice = BREAKER_LEN / slices;
     for (let i = 0; i < slices; i++) {
       const dz = -BREAKER_LEN/2 + slice*(i+0.5), h = breakerShape(dz);
-      for (let x=-22.8, k=0; x<=23; x+=3.8, k++) box(R,x,h/2,z+dz,3.8,h,slice+0.02,k%2?"#f5d34a":"#202628");
+      const tiles = 12, tileW = (ROAD_EDGE * 2) / tiles;
+      for (let k = 0; k < tiles; k++) {
+        const x = -ROAD_EDGE + tileW * (k + 0.5);
+        box(R, x, h/2, z+dz, tileW + 0.025, h, slice+0.02, k%2 ? "#f5d34a" : "#202628");
+      }
     }
   }
   // চার রাস্তার মোড়, corner island ও বড় signal head।
@@ -3276,9 +3358,9 @@ function drawWorld() {
   box(I, 0, -0.72, 0, 480, 1.15, 480, "#7c8766");
   drawStreet(I, P.s, null);
   // কাছের মোড়গুলোর পাশের রাস্তা (৯০° ঘোরানো)
-  for (let n = junctionIndex(P.s - 80); junctionCenter(n) < P.s + 190; n++) {
+  for (let n = junctionIndex(P.s - 95); junctionCenter(n) < P.s + 220; n++) {
     const j = junctionCenter(n);
-    if (j < P.s - 80) continue;
+    if (j < P.s - 95) continue;
     const R = place(I, P.x, 0, P.s - j, -Math.PI/2), ps = P.x + j;
     drawStreet(R, ps, j);
     const side = sideLife[n];
@@ -3316,7 +3398,7 @@ function drawWorld() {
   }
 }
 
-const renderScale = 1.10; // স্থির উচ্চ রেজল্যুশন—ল্যাগ হলে গ্রাফিক্সের মান কমানো হবে না
+const renderScale = 1.0; // স্থির উচ্চ রেজল্যুশন—ল্যাগ হলে গ্রাফিক্সের মান কমানো হবে না
 let cameraMode = 0; // 0 = rear, 1 = front-facing exterior, 2 = driver eye
 let targetFps = 60;
 let lastRenderTime = 0;
@@ -3506,8 +3588,10 @@ function drawScene() {
   if (policeChase) {
     const h=P.heading||0;
     const grabbing=policeChase.gap<3.8;
-    const back=clamp(policeChase.gap*0.72,1.55,7.4);
-    const side=grabbing?1.45:1.85;
+    const back = cameraMode === 1 ? clamp(policeChase.gap * 0.42, 1.1, 2.8) : clamp(policeChase.gap*0.72,1.55,7.4);
+    // Front exterior camera looks toward the CNG nose; offset the pursuing officer
+    // to the side so the CNG body does not hide him from this view.
+    const side = cameraMode === 1 ? (grabbing ? 2.65 : 3.25) : (grabbing ? 1.45 : 1.85);
     const policeX=P.x-Math.sin(h)*back-Math.cos(h)*side;
     const ds=-Math.cos(h)*back+Math.sin(h)*side;
     const pm=place(I,policeX,0.02,-ds,-h,grabbing?0.08:Math.sin(clock*13)*0.035,grabbing?0.08:Math.sin(clock*13)*0.05);
@@ -3590,9 +3674,11 @@ function drawHud() {
   const banner = $("tripBanner");
   banner.hidden = !(trip && state === "playing");
   if (!banner.hidden) {
-    if (trip.stage === "go") {
+    if (trip.stage === "go" || trip.stage === "go2") {
       const dist = Math.max(0, (junctionCenter(trip.T) - P.s) * trip.travel);
-      banner.textContent = "📍 " + trip.place + " · " + (Math.abs(junctionCenter(trip.T) - P.s) < JUNCTION_SPACING ? "সামনের" : "২ নম্বর") + " মোড়ে " + TURN_TEXT[trip.turn] + " · " + bn(dist) + " মি";
+      const stepLabel = trip.stage === "go2" ? "এরপর" : "প্রথমে";
+      const nextHint = trip.stage === "go" && trip.secondTurn ? " · তারপর " + TURN_TEXT[trip.secondTurn] : "";
+      banner.textContent = "📍 " + trip.place + " · " + stepLabel + " " + TURN_TEXT[trip.turn] + nextHint + " · " + bn(dist) + " মি";
     } else banner.textContent = "📍 " + trip.place + " · নীল চিহ্নে থামাও · " + bn(Math.max(0, (trip.drop.s - P.s) * trip.travel)) + " মি";
   }
   const chip = $("signalChip");
@@ -3609,21 +3695,59 @@ function drawHud() {
     ? (P.robber.phase === "grab" ? "পটকা পল্টু ধরে ফেলছে!" : "পাবলিক পিছে! ১ জন")
     : P.robberWarningTimer > 0 ? "⚠️ পটকা পল্টু আসছে!"
     : policeChase ? (policeChase.gap < 3.8 ? "পুলিশ CNG ধরে টানছে! ← → চাপো" : "পুলিশ পিছে! ← → পালা করে চাপো") : "পাবলিক পিছে! " + bn(chasers.length) + " জন";
-  map.clearRect(0, 0, 70, 120);
-  const dot = (x, s, color, size) => {
-    const d = s - P.s;
-    if (d > -10 && d < 120) { map.fillStyle = color; map.fillRect(35 + x * 1.5 - 3, 100 - d * 0.8, 6, size || 6); }
+  // Professional top-down Dhaka minimap: roads, junctions, lanes, passengers,
+  // fuel pumps, destination, traffic and player direction are all distinguishable.
+  const MW = 180, MH = 180;
+  map.clearRect(0, 0, MW, MH);
+  map.fillStyle = "#071820";
+  map.fillRect(0, 0, MW, MH);
+  // Subtle map grid.
+  map.strokeStyle = "rgba(143,178,182,.10)"; map.lineWidth = 1;
+  for (let gx=18; gx<MW; gx+=18) { map.beginPath(); map.moveTo(gx,8); map.lineTo(gx,170); map.stroke(); }
+  for (let gy=18; gy<170; gy+=18) { map.beginPath(); map.moveTo(8,gy); map.lineTo(172,gy); map.stroke(); }
+  // Sidewalks and the main divided road.
+  map.fillStyle = "#8e6b55"; map.fillRect(34, 18, 12, 142); map.fillRect(134, 18, 12, 142);
+  map.fillStyle = "#343e40"; map.fillRect(45, 12, 90, 150);
+  map.fillStyle = "#4a5555"; map.fillRect(49, 12, 82, 150);
+  map.strokeStyle = "#f1d35c"; map.lineWidth = 2.2; map.beginPath(); map.moveTo(90,14); map.lineTo(90,160); map.stroke();
+  map.strokeStyle = "rgba(244,244,230,.8)"; map.lineWidth = 1.6; map.setLineDash([8,8]);
+  for (const lx of [69,111]) { map.beginPath(); map.moveTo(lx,14); map.lineTo(lx,160); map.stroke(); }
+  map.setLineDash([]);
+  // The next cross street appears in the map at its proper distance.
+  const nextJunction = junctionCenter(junctionIndex(P.s + P.approach * 40));
+  const mapForward = P.approach || 1;
+  const jY = 126 - (nextJunction - P.s) * mapForward * 0.46;
+  if (jY > 10 && jY < 166) {
+    map.fillStyle = "#394447"; map.fillRect(13, jY-9, 154, 18);
+    map.strokeStyle = "rgba(240,240,220,.75)"; map.lineWidth = 1.2; map.setLineDash([7,6]);
+    map.beginPath(); map.moveTo(15,jY); map.lineTo(165,jY); map.stroke(); map.setLineDash([]);
+    map.fillStyle = "#c9bca3"; map.fillRect(13,jY-11,154,2); map.fillRect(13,jY+9,154,2);
+  }
+  const mapPoint = (x, s) => ({ x: clamp(90 + (x-P.x)*1.18, 8, 172), y: 126 - (s-P.s)*(P.approach || 1)*0.46 });
+  const marker = (x, s, color, radius, label) => {
+    const p = mapPoint(x,s); if (p.y < 9 || p.y > 166) return;
+    map.save(); map.shadowColor = color; map.shadowBlur = 7;
+    map.fillStyle = color; map.beginPath(); map.arc(p.x,p.y,radius,0,Math.PI*2); map.fill();
+    map.shadowBlur = 0;
+    if (label) { map.fillStyle="#ffffff"; map.font="bold 8px system-ui"; map.textAlign="center"; map.fillText(label,p.x,p.y+3); }
+    map.restore();
   };
-  for (const c of cars) dot(c.x, c.s, CARS[c.type].big ? "#ff5252" : "#ff9e80", CARS[c.type].big ? 9 : 5);
-  for (const m of people) if (m.passenger) dot(m.x, m.s, "#ffea00");
-  for (const c of chasers) dot(c.x, c.s, "#ff1744", 5);
-  if (P.robber) dot(P.robber.x, P.robber.s, "#ff3d00", 9);
-  if (trip && trip.drop) dot(trip.drop.x, trip.drop.s, "#1ea7ff", 9);
-  for (const s of stations) if (!s.used) dot(s.x || s.side * 22.2, s.s, "#00e676");
-  map.fillStyle = "#fff";
-  map.beginPath();
-  map.arc(35 + P.x * 1.5, 101, 4.5, 0, 7);
-  map.fill();
+  for (const c of cars) marker(c.x,c.s,CARS[c.type].big?"#ff5b58":"#f39a78",CARS[c.type].big?4.6:2.8,"");
+  for (const m of people) if (m.passenger && !m.hit) marker(m.x,m.s,"#ffdf42",4.5,"P");
+  for (const c of chasers) marker(c.x,c.s,"#ff5e91",3.6,"");
+  if (P.robber && P.robber.phase !== "escape") marker(P.robber.x,P.robber.s,"#ff8a35",5,"!");
+  if (trip && trip.drop) marker(trip.drop.x,trip.drop.s,"#39b8ff",5,"D");
+  if (trip && (trip.stage === "go" || trip.stage === "go2")) marker(P.x,junctionCenter(trip.T),"#39b8ff",4.8,"↗");
+  for (const st of stations) if (!st.used) marker(st.x || st.side*(ROAD_EDGE-1.6),st.s,"#24e68b",4.5,"G");
+  // Player marker and heading arrow.
+  map.save(); map.translate(90,126); map.rotate(-(P.heading || 0));
+  map.fillStyle="#ffffff"; map.strokeStyle="#0a2430"; map.lineWidth=2;
+  map.beginPath(); map.moveTo(0,-9); map.lineTo(7,7); map.lineTo(0,4); map.lineTo(-7,7); map.closePath(); map.fill(); map.stroke(); map.restore();
+  // Small fixed legend at the bottom edge.
+  map.fillStyle="rgba(3,13,18,.88)"; map.fillRect(8,166,164,12);
+  map.font="bold 7px system-ui"; map.textAlign="left"; map.fillStyle="#ffdf42"; map.fillText("P যাত্রী",12,175);
+  map.fillStyle="#24e68b"; map.fillText("G গ্যাস",67,175);
+  map.fillStyle="#39b8ff"; map.fillText("D গন্তব্য",119,175);
 }
 
 // ===== নিয়ন্ত্রণ =====
