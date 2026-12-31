@@ -505,6 +505,7 @@ gl.attachShader(program, shader(gl.VERTEX_SHADER, `
   varying vec3 shade;
   varying float depth;
   varying vec3 worldPos;
+  varying vec3 materialColor;
   uniform vec3 sunDir;
   varying vec3 dayLight;
   void main() {
@@ -518,6 +519,7 @@ gl.attachShader(program, shader(gl.VERTEX_SHADER, `
     }
     dayLight = baseColor * max(0.0, 0.95 - ambient);
     worldPos = (modelMatrix * vec4(pos, 1.0)).xyz;
+    materialColor = baseColor;
     vec3 n = normalize(mat3(modelMatrix) * normal);
     vec3 lightDir = normalize(sunDir);
     float sun = max(dot(n, lightDir), 0.0);
@@ -534,11 +536,26 @@ gl.attachShader(program, shader(gl.FRAGMENT_SHADER, `
   varying vec3 shade;
   varying float depth;
   varying vec3 worldPos;
+  varying vec3 materialColor;
   varying vec3 dayLight;
   uniform vec3 fogColor;
   uniform vec3 lampPos;
   uniform vec2 lampDir;
   uniform float lampOn;
+  float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 345.45));
+    p += dot(p, p + 34.345);
+    return fract(p.x * p.y);
+  }
+  float valueNoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0));
+    float d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
   void main() {
     float fog = clamp((depth - 70.0) / 130.0, 0.0, 1.0);
     vec2 delta = worldPos.xz-lampPos.xz;
@@ -546,6 +563,13 @@ gl.attachShader(program, shader(gl.FRAGMENT_SHADER, `
     float side = abs(delta.x*lampDir.y-delta.y*lampDir.x);
     float beam = lampOn*smoothstep(-4.0,0.0,ahead)*(1.0-smoothstep(12.0+ahead*0.6,22.0+ahead*0.8,side))*(1.0-smoothstep(48.0,80.0,ahead))*(1.0-smoothstep(16.0,28.0,worldPos.y));
     vec3 lit = shade + beam*dayLight*vec3(1.04,1.0,0.9);
+    // Fine asphalt aggregate and broad, extremely subtle road wear.
+    float asphaltMask = 1.0 - step(0.045,
+      abs(materialColor.r - 0.333) + abs(materialColor.g - 0.357) + abs(materialColor.b - 0.357));
+    float grain = valueNoise(worldPos.xz * 8.0) - 0.5;
+    float weathering = valueNoise(worldPos.xz * 0.22) - 0.5;
+    float asphaltVariation = grain * 0.055 + weathering * 0.075;
+    lit *= 1.0 + asphaltMask * asphaltVariation;
     gl_FragColor = vec4(mix(lit, fogColor, fog), 1.0);
   }`));
 gl.linkProgram(program);
@@ -758,7 +782,7 @@ function globalJunctionIndex(localS) {
   const worldAlongRoad = Math.abs(mapFrame.bs) >= Math.abs(mapFrame.bx) ? point.s : point.x;
   return Math.round((worldAlongRoad - JUNCTION_OFFSET) / JUNCTION_SPACING);
 }
-const ROAD_DAMAGE_SPACING = 46;
+const ROAD_DAMAGE_SPACING = 135;
 function roadHash01(seed) {
   let x = (Math.imul((seed | 0) ^ 0x9e3779b9, 0x85ebca6b)) | 0;
   x ^= x >>> 13;
@@ -774,9 +798,9 @@ function roadDamageSample(grid, side) {
   return {
     offset: 5 + a * (ROAD_DAMAGE_SPACING - 10),
     x: (side < 0 ? -1 : 1) * (4.8 + b * 17.0),
-    width: 1.45 + c * 1.5,
-    len: 2.8 + d * 3.5,
-    kind: e < 0.48 ? "hole" : e < 0.82 ? "patch" : "crack",
+    width: 0.82 + c * 0.58,
+    len: 1.25 + d * 1.05,
+    kind: e < 0.08 ? "hole" : e < 0.42 ? "patch" : "crack",
     branch: f
   };
 }
@@ -795,69 +819,57 @@ function roadStationFromGrid(grid, sample, axis) {
 }
 const ROAD_TEXTURE_SPACING = 27;
 function drawRoadDamage(R, ps, near, far, crossAt) {
-  // Dense, deterministic, world-aligned damaged asphalt. The same texture grid
-  // is rendered on every client and on both road axes after a junction turn.
+  // Realistic, restrained asphalt wear: mostly intact pavement, subtle repair
+  // seams, a few hairline cracks and rare shallow surface scars.
   const axis = roadAxisDescriptor(crossAt);
   const a = axis.base + axis.slope * near;
   const b = axis.base + axis.slope * far;
-  const first = Math.floor(Math.min(a, b) / ROAD_TEXTURE_SPACING) - 1;
-  const last = Math.ceil(Math.max(a, b) / ROAD_TEXTURE_SPACING) + 1;
+  const spacing = 74;
+  const first = Math.floor(Math.min(a, b) / spacing) - 1;
+  const last = Math.ceil(Math.max(a, b) / spacing) + 1;
 
   for (let grid = first; grid <= last; grid++) {
     for (const side of [-1, 1]) {
-      // Four rough repair bands spread across each carriageway.
-      for (let band = 0; band < 3; band++) {
-        const seed = (grid | 0) * 7919 + (side < 0 ? 313 : 619) + band * 104729;
-        const r1 = roadHash01(seed + 11);
-        const r2 = roadHash01(seed + 23);
-        const r3 = roadHash01(seed + 37);
-        const r4 = roadHash01(seed + 53);
-        const r5 = roadHash01(seed + 71);
-        const offset = 2.0 + r1 * (ROAD_TEXTURE_SPACING - 4.0);
-        const station = (grid * ROAD_TEXTURE_SPACING + offset - axis.base) / axis.slope;
-        if (station < near || station > far) continue;
-
-        const z = ps - station;
-        const x = side * (6.0 + band * 7.35 + (r2 - 0.5) * 2.0);
-        const w = 3.8 + r3 * 2.8;
-        const d = 3.4 + r4 * 4.3;
-        const dark = r5 < 0.28 ? '#414746' : '#555b58';
-        const mid = r5 < 0.28 ? '#686e69' : '#747873';
-        const light = r5 < 0.5 ? '#858780' : '#929188';
-
-        // A broken, uneven outside edge and several offset slabs form one
-        // irregular patch rather than a clean rectangular road marking.
-        box(R, x, 0.018, z, w + 0.90, 0.026, d + 0.85, dark);
-        box(R, x - w * 0.10, 0.034, z - d * 0.08, w, 0.020, d * 0.80, mid);
-        box(R, x + w * 0.24, 0.045, z + d * 0.28, w * 0.56, 0.014, d * 0.38, light);
-        box(R, x - w * 0.29, 0.044, z - d * 0.31, w * 0.34, 0.012, d * 0.30, '#5b625e');
-
-        // Jagged crack branches around the repaired slab.
-        if (r1 > 0.12) {
-          box(R, x + w * 0.54, 0.047, z + d * 0.10, 0.075, 0.014, d * 0.70, '#252c2c');
-          box(R, x + w * 0.72, 0.048, z + d * 0.43, w * 0.30, 0.012, 0.075, '#292f2f');
+      const seed = (grid | 0) * 7919 + (side < 0 ? 313 : 619);
+      const r1 = roadHash01(seed + 11);
+      const r2 = roadHash01(seed + 23);
+      const r3 = roadHash01(seed + 37);
+      const r4 = roadHash01(seed + 53);
+      const r5 = roadHash01(seed + 71);
+      const station = (grid * spacing + 8 + r1 * (spacing - 16) - axis.base) / axis.slope;
+      if (station < near || station > far) continue;
+      const z = ps - station;
+      // One small, low-contrast repair mark only occasionally on each side.
+      if (r2 > 0.62) {
+        const x = side * (4.5 + r3 * 16.5);
+        const w = 1.25 + r4 * 1.35;
+        const d = 2.0 + r5 * 2.8;
+        const repair = r1 > 0.5 ? '#505657' : '#585e5d';
+        box(R, x, 0.004, z, w, 0.008, d, repair);
+        // Soft, broken repair seam; very thin and barely darker than asphalt.
+        if (r3 > 0.48) {
+          box(R, x - w * 0.48, 0.009, z - d * 0.18, 0.025, 0.006, d * 0.46, '#454b4b');
+          box(R, x + w * 0.46, 0.009, z + d * 0.22, 0.022, 0.006, d * 0.34, '#454b4b');
         }
-        if (r2 > 0.22) {
-          box(R, x - w * 0.48, 0.046, z - d * 0.42, 0.065, 0.013, d * 0.42, '#303635');
-          box(R, x - w * 0.64, 0.047, z - d * 0.28, w * 0.27, 0.012, 0.065, '#303635');
+      }
+      // Fine hairline cracks are sparse and narrow, not large black trenches.
+      if (r4 > 0.76) {
+        const x = side * (5.0 + r5 * 16.0);
+        const length = 1.0 + r1 * 1.7;
+        box(R, x, 0.010, z + 1.1, 0.025, 0.005, length, '#3f4646');
+        if (r2 > 0.55) {
+          box(R, x + side * 0.13, 0.010, z + 0.45, 0.020, 0.005, 0.75, '#424949');
         }
-        if (r3 > 0.38) {
-          box(R, x + w * 0.06, 0.047, z + d * 0.54, w * 0.48, 0.012, 0.060, '#303635');
-        }
-
-        // Occasional deep potholes with chipped pale edges; these are visual
-        // surface details, while collision bumps remain on the original grid.
-        if (r4 < 0.17) {
-          const hx = x + (r2 - 0.5) * w * 0.55;
-          const hz = z + (r1 - 0.5) * d * 0.45;
-          box(R, hx, 0.050, hz, w * 0.58, 0.025, d * 0.50, '#3c4241');
-          box(R, hx + 0.10, 0.063, hz - 0.08, w * 0.40, 0.012, d * 0.32, '#252b2b');
-          box(R, hx - w * 0.35, 0.050, hz + d * 0.20, w * 0.20, 0.012, 0.24, '#99958a');
-        }
+      }
+      // A tiny worn aggregate spot now and then; no deep, block-shaped holes.
+      if (r1 < 0.10) {
+        const x = side * (7 + r3 * 14);
+        box(R, x, 0.008, z, 0.36 + r4 * 0.28, 0.005, 0.42 + r5 * 0.36, '#4b5151');
       }
     }
   }
 }
+
 function ensureRoadPotholes() {
   if (!P || (Number.isFinite(potholeFieldCenter) && Math.abs(P.s - potholeFieldCenter) < 18)) return;
   potholeFieldCenter = P.s;
@@ -2704,8 +2716,8 @@ function drawStreet(R, ps, crossAt) {
   const walk = segments(near, far, isCross ? 33.8 : CROSS_HALF);
   for (const q of road) for (const side of [-1,1]) {
     const z = ps - q.mid;
-    box(R, side*13.0, -0.56, z, 25.2, 1.05, q.len, "#44494a");
-    box(R, side*13.0, -0.015, z, 24.8, 0.035, q.len, "#4d5252");
+    box(R, side*13.0, -0.56, z, 25.2, 1.05, q.len, "#484e4f");
+    box(R, side*13.0, -0.015, z, 24.8, 0.035, q.len, "#555b5b");
     box(R, side*25.0, 0.018, z, 0.20, 0.045, q.len, "#e2d9b5");
     box(R, side*1.78, 0.018, z, 0.14, 0.045, q.len, "#d4c58f");
   }
@@ -2716,8 +2728,16 @@ function drawStreet(R, ps, crossAt) {
     box(R, side*29.55, -0.29, z, 8.3, 0.66, q.len, "#9c7762");
     box(R, side*29.55, 0.055, z, 8.0, 0.035, q.len, "#b58e76");
   }
-  for (const q of road) for (const x of [5,13,21]) for (const side of [-1,1]) for (const dx of [-0.8,0.8])
-    box(R, side*x+dx, 0.006, ps-q.mid, 0.6, 0.012, q.len, "#484d4e");
+  // Faded but clear dashed lane separators, with natural gaps between markings.
+  aroundJunctions(near, far, 31, 10.5, (ss, k) => {
+    const z = ps - ss;
+    for (const side of [-1, 1]) {
+      for (const laneX of [9.7, 17.3]) {
+        box(R, side * laneX, 0.012, z, 0.13, 0.018, 3.15,
+          (k % 4 === 0) ? "#d5d3c9" : "#c8c8c0");
+      }
+    }
+  });
   // মোড়ের আগে থামার দাগ আর দিক-তীর, পাশে বাস স্টপ
   aroundJunctions(near, far, CROSS_HALF+1, 200, (ss,k,dir) => {
     const z = ps-ss;
