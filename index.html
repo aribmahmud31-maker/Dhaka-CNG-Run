@@ -59,7 +59,7 @@
   #loadingScreen { z-index:20; gap:18px; }
   #loadingMark { width:74px;height:74px;border-radius:24px;display:grid;place-items:center;font-size:38px;background:linear-gradient(145deg,#f9d66b,#db6134);box-shadow:0 12px 36px #0008,inset 0 2px 0 #fff9; }
   #loadPercent { color:#c1dce3;font-variant-numeric:tabular-nums; }
-  #chaseCount { margin-top:3px; padding:3px 7px; border-radius:8px; background:rgba(183,28,28,.35); }
+  #chaseCount { color:#fff !important; margin-top:3px; padding:3px 7px; border-radius:8px; background:rgba(183,28,28,.35); }
   
   
 
@@ -421,7 +421,7 @@ body.menu-open #actionPanel, body.menu-open #tripBanner, body.menu-open #signalC
 <div id="info"></div>
 <div id="charge"></div>
 <div id="lightStatus">লাইট চার্জ ১০০%</div>
-<div id="chaseCount" style="display:none;color:#ffeb3b;font-weight:bold;font-size:14px"></div>
+<div id="chaseCount" style="display:none;color:#fff;font-weight:bold;font-size:14px"></div>
 <div id="bar"><div id="fill"></div></div>
 </div>
 <canvas height="120" id="map" style="position:fixed;inset:auto;right:8px;top:58px;width:70px;height:120px" width="70"></canvas>
@@ -3197,14 +3197,14 @@ function drawStreet(R, ps, crossAt) {
       if (isNightTime()) for (let y=6;y<41;y+=5) for (const dz of [-6,0,6]) box(R,side*59.8,y,z+dz,0.08,1.25,2.2,"#ffffff");
     }
   });
-  // স্পিড ব্রেকার: পুরো প্রশস্ত রাস্তায় হলুদ-কালো উঁচু ঢেউ।
+  // স্পিড ব্রেকার: গোল ঢিবির মতো
   for (let n = junctionIndex(near) - 1; speedBreakerAt(n) < far; n++) {
     const z = ps - speedBreakerAt(n);
     if (speedBreakerAt(n) < near) continue;
     const slices = 8, slice = BREAKER_LEN / slices;
     for (let i = 0; i < slices; i++) {
       const dz = -BREAKER_LEN/2 + slice*(i+0.5), h = breakerShape(dz);
-      for (let x=-27.0, k=0; x<=27.1; x+=4.5, k++) box(R,x,h/2,z,4.5,h,slice+0.02,k%2?"#f5d34a":"#202628");
+      for (let x=-22.8, k=0; x<=23; x+=3.8, k++) box(R,x,h/2,z+dz,3.8,h,slice+0.02,k%2?"#f5d34a":"#202628");
     }
   }
   // চার রাস্তার মোড়, corner island ও বড় signal head।
