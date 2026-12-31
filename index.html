@@ -323,7 +323,7 @@ body.menu-open #actionPanel, body.menu-open #tripBanner, body.menu-open #signalC
 <p>হলুদ ঝলমলে পয়েন্টে CNG পুরো থামিয়ে ০.৭ সেকেন্ড থাকলে যাত্রী উঠবে। সবুজ ঝলমলে CNG পাম্পে গাড়ি থামিয়ে রাখলে ৪ সেকেন্ডে নিজে থেকেই গ্যাস ভরবে।</p>
 <p>ছোট গাড়ি, CNG, বাইক, সাইকেল ও রিকশা ধাক্কা দিয়ে নষ্ট করতে পারবে। বাস বা ট্রাকে ধাক্কা লাগলে গেম ওভার। স্পিড ব্রেকারে গতি কমিয়ে চালাও।</p>
 <p class="menu-feature">চার রাস্তার মোড়ে সিগন্যাল দেখো। লাল সিগন্যাল ভেঙে পুলিশের সামনে গেলে পুলিশ বাইকে পিছু নেবে। তখন ← → বাটন দ্রুত পালা করে চাপলে পুলিশকে ফাঁকি দিতে পারবে; না পারলে ধরে ফেলবে। রাতের বেলায় 💡 চাপলে হেডলাইট জ্বলবে।</p>
-<p>⚡ টান বাটন ধরে রাখলে Boost হবে; ছেড়ে দিলে বন্ধ। টান দিলে গ্যাস দ্রুত শেষ হবে। চার রাস্তার মোড়ে ← → দিয়ে ঘুরে পাশের রাস্তায় যেতে পারবে। পুলিশের হাতের সিগন্যাল/লাল-হলুদ আলো অমান্য করলে পুলিশ পিছু নেবে—← → পালা করে চাপো। স্পিড ব্রেকার কম আছে: স্বাভাবিক গতিতে হালকা বাউন্স, টান দিয়ে উঠলে CNG উল্টে যাবে। কিবোর্ড: অ্যারো দিয়ে চালাও, Shift ধরে রাখলে টান, G = গ্যাস, H = হর্ন, P = বিরতি। প্রতিবার গেম শুরুতে সময় আলাদা হতে পারে।</p>
+<p>⚡ টান বাটন ধরে রাখলে সবসময় সামনের দিকে Boost হবে; ছেড়ে দিলে বন্ধ। টান দিলে গ্যাস দ্রুত শেষ হবে। চার রাস্তার মোড়ে ← → দিয়ে ঘুরে পাশের রাস্তায় যেতে পারবে। পুলিশের হাতের সিগন্যাল/লাল-হলুদ আলো অমান্য করলে পুলিশ পিছু নেবে—← → পালা করে চাপো। স্পিড ব্রেকার কম আছে: স্বাভাবিক গতিতে হালকা বাউন্স, টান দিয়ে উঠলে CNG উল্টে যাবে। কিবোর্ড: অ্যারো দিয়ে চালাও, Shift ধরে রাখলে টান, G = গ্যাস, H = হর্ন, P = বিরতি। প্রতিবার গেম শুরুতে সময় আলাদা হতে পারে।</p>
 <p>🚨 যানজটে বাইক-ছিনতাইকারী সামনে এসে আড়াআড়ি বাইক রেখে CNG থামাবে, তারপর কিছু টাকা নিয়ে পালাবে। Boost দিয়ে ধাওয়া করে কঠিনভাবে লক্ষ্যভেদ করে বাইকে ধাক্কা দিতে পারলে টাকা ফেরত পাবে; না পারলে সে পালিয়ে যাবে।</p>
 <p>📷 ক্যামেরা বাটনে পেছন, সামনে ও চালকের চোখ—এই ৩টি ভিউ বদলাবে। FPS বাটনে ৬০ বা ৩০ FPS লক্ষ্য বেছে নিতে পারবে; আসল FPS ফোনের ক্ষমতার ওপর নির্ভর করবে।</p>
 <p>যাত্রী উঠলে উপরে গন্তব্য দেখাবে। ভুল রাস্তায় নিলে যাত্রী মারবে, ১টা ❤ কমবে।</p>
@@ -793,39 +793,67 @@ function roadAxisDescriptor(crossAt) {
 function roadStationFromGrid(grid, sample, axis) {
   return (grid * ROAD_DAMAGE_SPACING + sample.offset - axis.base) / axis.slope;
 }
+const ROAD_TEXTURE_SPACING = 27;
 function drawRoadDamage(R, ps, near, far, crossAt) {
+  // Dense, deterministic, world-aligned damaged asphalt. The same texture grid
+  // is rendered on every client and on both road axes after a junction turn.
   const axis = roadAxisDescriptor(crossAt);
   const a = axis.base + axis.slope * near;
   const b = axis.base + axis.slope * far;
-  const first = Math.floor(Math.min(a, b) / ROAD_DAMAGE_SPACING) - 1;
-  const last = Math.ceil(Math.max(a, b) / ROAD_DAMAGE_SPACING) + 1;
+  const first = Math.floor(Math.min(a, b) / ROAD_TEXTURE_SPACING) - 1;
+  const last = Math.ceil(Math.max(a, b) / ROAD_TEXTURE_SPACING) + 1;
+
   for (let grid = first; grid <= last; grid++) {
     for (const side of [-1, 1]) {
-      const q = roadDamageSample(grid, side);
-      if (q.kind === "crack" && q.branch > 0.48) continue;
-      const station = roadStationFromGrid(grid, q, axis);
-      if (station < near || station > far) continue;
-      const z = ps - station, x = q.x;
-      if (q.kind === "hole") {
-        // Broken edge, dark depression and a small irregular inner shadow.
-        box(R, x, 0.018, z, q.width + 0.72, 0.038, q.len + 0.78, "#565b59");
-        box(R, x + (q.branch - 0.5) * 0.24, 0.039, z, q.width, 0.022, q.len, "#292f30");
-        box(R, x - q.width * 0.16, 0.052, z + q.len * 0.12, q.width * 0.52, 0.012, q.len * 0.45, "#202627");
-        box(R, x + q.width * 0.31, 0.050, z - q.len * 0.22, q.width * 0.20, 0.010, q.len * 0.32, "#3b4140");
-      } else if (q.kind === "patch") {
-        box(R, x, 0.018, z, q.width + 0.5, 0.025, q.len + 0.9, "#626763");
-        box(R, x + 0.12, 0.034, z - 0.16, q.width, 0.014, q.len, "#555b59");
-        box(R, x - 0.25, 0.044, z + 0.25, q.width * 0.35, 0.010, q.len * 0.55, "#737773");
-      } else {
-        box(R, x, 0.026, z, 0.07, 0.022, q.len + 1.1, "#292f30");
-      }
-      // Branching cracks and small worn concrete fragments around the damaged spot.
-      if (q.branch > 0.20) {
-        box(R, x + q.width * 0.58, 0.032, z + q.len * 0.34, 0.065, 0.018, 1.35, "#292f30");
-        box(R, x + q.width * 0.78, 0.032, z + q.len * 0.60, 0.055, 0.018, 0.78, "#303636");
-      }
-      if (q.branch < 0.62) {
-        box(R, x - q.width * 0.72, 0.028, z - q.len * 0.24, 0.055, 0.016, 1.05, "#343a39");
+      // Four rough repair bands spread across each carriageway.
+      for (let band = 0; band < 3; band++) {
+        const seed = (grid | 0) * 7919 + (side < 0 ? 313 : 619) + band * 104729;
+        const r1 = roadHash01(seed + 11);
+        const r2 = roadHash01(seed + 23);
+        const r3 = roadHash01(seed + 37);
+        const r4 = roadHash01(seed + 53);
+        const r5 = roadHash01(seed + 71);
+        const offset = 2.0 + r1 * (ROAD_TEXTURE_SPACING - 4.0);
+        const station = (grid * ROAD_TEXTURE_SPACING + offset - axis.base) / axis.slope;
+        if (station < near || station > far) continue;
+
+        const z = ps - station;
+        const x = side * (6.0 + band * 7.35 + (r2 - 0.5) * 2.0);
+        const w = 3.8 + r3 * 2.8;
+        const d = 3.4 + r4 * 4.3;
+        const dark = r5 < 0.28 ? '#414746' : '#555b58';
+        const mid = r5 < 0.28 ? '#686e69' : '#747873';
+        const light = r5 < 0.5 ? '#858780' : '#929188';
+
+        // A broken, uneven outside edge and several offset slabs form one
+        // irregular patch rather than a clean rectangular road marking.
+        box(R, x, 0.018, z, w + 0.90, 0.026, d + 0.85, dark);
+        box(R, x - w * 0.10, 0.034, z - d * 0.08, w, 0.020, d * 0.80, mid);
+        box(R, x + w * 0.24, 0.045, z + d * 0.28, w * 0.56, 0.014, d * 0.38, light);
+        box(R, x - w * 0.29, 0.044, z - d * 0.31, w * 0.34, 0.012, d * 0.30, '#5b625e');
+
+        // Jagged crack branches around the repaired slab.
+        if (r1 > 0.12) {
+          box(R, x + w * 0.54, 0.047, z + d * 0.10, 0.075, 0.014, d * 0.70, '#252c2c');
+          box(R, x + w * 0.72, 0.048, z + d * 0.43, w * 0.30, 0.012, 0.075, '#292f2f');
+        }
+        if (r2 > 0.22) {
+          box(R, x - w * 0.48, 0.046, z - d * 0.42, 0.065, 0.013, d * 0.42, '#303635');
+          box(R, x - w * 0.64, 0.047, z - d * 0.28, w * 0.27, 0.012, 0.065, '#303635');
+        }
+        if (r3 > 0.38) {
+          box(R, x + w * 0.06, 0.047, z + d * 0.54, w * 0.48, 0.012, 0.060, '#303635');
+        }
+
+        // Occasional deep potholes with chipped pale edges; these are visual
+        // surface details, while collision bumps remain on the original grid.
+        if (r4 < 0.17) {
+          const hx = x + (r2 - 0.5) * w * 0.55;
+          const hz = z + (r1 - 0.5) * d * 0.45;
+          box(R, hx, 0.050, hz, w * 0.58, 0.025, d * 0.50, '#3c4241');
+          box(R, hx + 0.10, 0.063, hz - 0.08, w * 0.40, 0.012, d * 0.32, '#252b2b');
+          box(R, hx - w * 0.35, 0.050, hz + d * 0.20, w * 0.20, 0.012, 0.24, '#99958a');
+        }
       }
     }
   }
@@ -877,7 +905,7 @@ let policeChase = null, policeChecked = new Set();
 let potholes = [], potholeFieldCenter = NaN, worldTime = 0, lightCharge = 100, headlightsOn = false, roadSoundWait = 0;
 let beaten = null, P, cars, people, stations, sparks, money, trips, lives, fuel, trip, nextStation, shakeTime, message, messageTime, clock = 0, crashTime, safeTime, hornWait;
 let activeAction = null, jamZones = [], nextJam, lastJamNotice = -1, screenShakeTimer = null, screenBumpWait = 0;
-let boostTime = 0, boostDirection = 1;
+let boostTime = 0;
 const keys = { left: false, right: false, go: false, brake: false, boost: false };
 let soundOn = true, best = 0;
 const pedestrianSound = $("pedestrianAudio");
@@ -1032,7 +1060,6 @@ function activateটান() {
   if (fuel <= 0) { keys.boost = false; say("CNG গ্যাস শেষ—টান চালানো যাবে না।", 1.8); return; }
   // Shift key is treated as a hold; releasing it stops the boost immediately.
   keys.boost = true;
-  boostDirection = Math.sign(P.v || 1);
   $("boostButton").classList.add("on");
   setupSound();
   tone(620, 0, 0.09, "triangle", 0.045);
@@ -1854,10 +1881,11 @@ function update(dt) {
   const robberBlocking = !!(P.robber && (P.robber.phase === "block" || P.robber.phase === "steal"));
   if (keys.brake) {
     P.v = P.v > 0 ? Math.max(0, P.v - 30 * dt) : Math.max(-5, P.v - 5 * dt);
-  } else if ((keys.go || boosting) && fuel > 0) {
-    const accel = boosting ? 29 : 9;
-    if (boosting) P.v = clamp(P.v + boostDirection * accel * dt, -38, 38);
-    else P.v = Math.min(MAX_SPEED, P.v + accel * dt);
+  } else if (boosting && fuel > 0) {
+    if (P.v < 0) P.v = 0;
+    P.v = Math.min(38, P.v + 29 * dt);
+  } else if (keys.go && fuel > 0) {
+    P.v = Math.min(MAX_SPEED, P.v + 9 * dt);
   } else {
     P.v = P.v > 0 ? Math.max(0, P.v - (fuel <= 0 ? 11 : 5) * dt) : Math.min(0, P.v + 8 * dt);
   }
@@ -2605,6 +2633,22 @@ function drawBuilding(I, side, z, n) {
     box(I, face + side*0.43, y-1.03, z, 0.58, 0.16, 17.0, "#a99c8b");
     if (floor%2===0) box(I, face + side*0.76, y-0.63, z, 0.11, 0.72, 16.2, "#686c68");
   }
+  // Large Bangladesh-inspired public posters on the road-facing wall.
+  // Each poster has a cream frame, green field, red disk and bold text-like bars.
+  const posterX = face - side * 0.24;
+  for (const posterZ of [-5.2, 5.2]) {
+    box(I, posterX, 5.28, z + posterZ, 0.13, 2.62, 2.18, "#e9dfc8");
+    box(I, posterX - side * 0.075, 5.28, z + posterZ, 0.055, 2.42, 1.98, "#006b3d");
+    box(I, posterX - side * 0.11, 6.20, z + posterZ, 0.035, 0.38, 1.76, "#e32636");
+    box(I, posterX - side * 0.11, 4.38, z + posterZ, 0.035, 0.28, 1.76, "#f3c84b");
+    box(I, posterX - side * 0.12, 5.72, z + posterZ, 0.035, 0.085, 1.52, "#fff4df");
+    box(I, posterX - side * 0.12, 5.48, z + posterZ - 0.08, 0.035, 0.075, 1.30, "#fff4df");
+    box(I, posterX - side * 0.12, 5.24, z + posterZ + 0.06, 0.035, 0.075, 1.48, "#fff4df");
+    box(I, posterX - side * 0.12, 5.00, z + posterZ - 0.04, 0.035, 0.075, 1.14, "#fff4df");
+    box(I, posterX - side * 0.12, 4.75, z + posterZ, 0.035, 0.07, 1.52, "#fff4df");
+    box(I, posterX - side * 0.14, 6.20, z + posterZ - 0.52, 0.035, 0.28, 0.42, "#006b3d");
+    ball(I, posterX - side * 0.17, 6.20, z + posterZ - 0.52, 0.035, 0.19, 0.19, "#e32636");
+  }
   // Vertical rain pipes and small wall signs.
   for (const dz of [-8.0, 8.0]) box(I, face + side*0.22, h/2, z+dz, 0.13, h-1, 0.13, "#77756d");
 }
@@ -2836,8 +2880,8 @@ function drawWorld() {
       // Original Bangladesh-inspired public-information posters on both visible pillar faces.
       for (const face of [-1,1]) {
         const pz = z + face * 0.925;
-        box(I,0,6.25,pz,1.28,3.72,0.075,"#f3ead3");
-        box(I,0,6.25,pz+face*0.045,1.12,3.54,0.045,"#006b3d");
+        box(I,0,6.25,pz,1.48,4.10,0.075,"#f3ead3");
+        box(I,0,6.25,pz+face*0.045,1.32,3.90,0.045,"#006b3d");
         box(I,0,7.48,pz+face*0.075,0.88,0.66,0.025,"#087a45");
         ball(I,-0.08,7.48,pz+face*0.095,0.30,0.30,0.035,"#e32636");
         box(I,0,6.86,pz+face*0.080,0.78,0.055,0.025,"#f8f2dd");
@@ -3159,8 +3203,7 @@ function hold(id, key) {
     try { el.setPointerCapture(e.pointerId); } catch (_) {}
     keys[key] = true;
     if (key === "boost") {
-      boostDirection = Math.sign(P.v || 1);
-      setupSound();
+          setupSound();
       tone(620,0,0.09,"triangle",0.045);
     }
     el.classList.add("on");
