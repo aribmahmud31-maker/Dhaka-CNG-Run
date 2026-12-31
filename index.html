@@ -267,10 +267,90 @@ body.menu-open #actionPanel, body.menu-open #tripBanner, body.menu-open #signalC
 .ui-btn:active, .big:active { transform:translateY(1px) scale(.985); filter:brightness(1.08); }
 
 </style>
+
+<style id="reference-hud-theme">
+/* Reference-inspired Dhaka CNG Run cockpit HUD */
+#hud { position:static !important; min-width:0 !important; width:0; height:0; padding:0 !important; border:0 !important; background:transparent !important; box-shadow:none !important; backdrop-filter:none !important; }
+.hud-badges { position:fixed; z-index:15; left:clamp(14px,2vw,32px); top:clamp(10px,2.3vh,20px); display:flex; align-items:center; gap:9px; pointer-events:none; }
+.hud-tag,.hud-today { display:inline-flex; align-items:center; min-height:34px; padding:4px 13px; border-radius:24px; font-size:clamp(12px,1.45vw,19px); font-weight:900; white-space:nowrap; color:#fff; border:2px solid rgba(255,255,255,.38); background:linear-gradient(145deg,rgba(10,28,34,.91),rgba(15,38,38,.78)); box-shadow:0 3px 0 #0008,0 7px 18px #0005; text-shadow:0 2px 3px #000; }
+.hud-today { color:#8fffc0; border-color:#34cf91; background:linear-gradient(145deg,rgba(5,51,40,.96),rgba(8,88,58,.84)); }
+#money { position:fixed; z-index:15; left:clamp(15px,2.1vw,34px); top:clamp(48px,7.4vh,66px); font-size:clamp(36px,5.1vw,66px); line-height:1.02; letter-spacing:-.04em; color:#ffd43b; font-weight:1000; -webkit-text-stroke:1px #a85b00; text-shadow:0 3px 0 #9b4100,0 6px 0 #4a1c00,0 9px 18px #000b; }
+#timeLabel { position:fixed; z-index:15; left:clamp(16px,2.1vw,34px); top:clamp(112px,15.4vh,138px); padding:3px 10px; border:1px solid #ffffff65; border-radius:20px; color:#fff; background:#092a31c9; font-size:clamp(10px,1.1vw,14px); font-weight:800; box-shadow:0 3px 12px #0006; }
+#info { position:fixed; z-index:15; left:clamp(16px,2.1vw,34px); top:clamp(142px,20vh,176px); color:#fff; padding:3px 9px; border-radius:18px; background:#071c25bc; border:1px solid #ffffff45; font-size:clamp(11px,1.2vw,15px); font-weight:900; text-shadow:0 2px 3px #000; }
+#lightStatus { position:fixed; z-index:15; left:clamp(16px,2.1vw,34px); top:clamp(176px,25vh,214px); color:#ffe8a2; font-size:clamp(9px,1vw,12px); font-weight:800; text-shadow:0 2px 3px #000; }
+#charge { position:fixed; z-index:16; top:clamp(12px,2.4vh,21px); right:clamp(18px,2.7vw,42px); min-width:110px; padding:5px 12px; border-radius:13px; color:#fff; text-align:center; font-size:clamp(14px,1.7vw,22px); font-weight:1000; border:2px solid #ffb04a; background:linear-gradient(110deg,#176c42,#17b65d); box-shadow:0 3px 0 #74380c,0 6px 16px #0007; text-shadow:0 2px 3px #003d20; }
+#charge::before { content:"⚡ "; color:#ffe56b; }
+#bar { position:fixed; z-index:15; top:clamp(48px,7vh,62px); right:clamp(23px,3.1vw,48px); width:clamp(86px,9.5vw,138px); height:5px; border:1px solid #ffffff90; border-radius:9px; overflow:hidden; background:#111b; box-shadow:0 2px 8px #0008; }
+#fill { border-radius:8px; box-shadow:0 0 8px currentColor; }
+#map { position:fixed !important; z-index:14; right:clamp(16px,2.1vw,32px) !important; top:clamp(76px,11vh,96px) !important; width:clamp(86px,8.5vw,126px) !important; height:clamp(86px,8.5vw,126px) !important; border-radius:50% !important; border:3px solid rgba(255,255,255,.82) !important; background:radial-gradient(circle,#263b35e8,#080f13f2) !important; box-shadow:0 0 0 3px #0007,0 7px 25px #0008 !important; }
+#chaseCount { position:fixed !important; z-index:19; left:50% !important; top:clamp(12px,2.6vh,23px) !important; transform:translateX(-50%); display:none; min-width:min(275px,42vw); max-width:55vw; padding:7px 20px; border-radius:25px; color:#fff !important; text-align:center; font-size:clamp(13px,1.8vw,23px) !important; font-weight:1000 !important; background:linear-gradient(180deg,#d51221,#8e0712) !important; border:2px solid #ff6b6b; box-shadow:0 4px 0 #36050a,0 8px 18px #0009; text-shadow:0 2px 3px #500; white-space:nowrap; }
+#signalChip { z-index:18; top:clamp(72px,11vh,100px) !important; }
+#msg { z-index:18; top:clamp(120px,18vh,160px) !important; }
+#tripBanner { z-index:18; top:clamp(158px,23vh,204px) !important; }
+#top { display:contents !important; }
+#top .btn { position:fixed; z-index:17; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:2px; width:clamp(48px,5.3vw,70px); height:clamp(48px,5.3vw,70px); border-radius:50%; background:linear-gradient(145deg,#27333bdb,#10171edb); border:2px solid rgba(255,255,255,.68); box-shadow:0 5px 15px #0008,inset 0 1px 0 #ffffff35; color:#fff; font-size:clamp(18px,2vw,26px); backdrop-filter:blur(8px); }
+#pauseButton { right:clamp(142px,15vw,230px); top:clamp(190px,34vh,250px); }
+#cameraButton { right:clamp(18px,2.4vw,38px); top:clamp(222px,36vh,280px); border-color:#ffd34f !important; color:#ffe17a !important; }
+#soundButton { left:clamp(245px,27vw,420px); top:clamp(10px,2.2vh,18px); }
+#fpsButton { left:clamp(298px,32vw,490px); top:clamp(10px,2.2vh,18px); }
+#lightButton { left:clamp(350px,37vw,560px); top:clamp(10px,2.2vh,18px); }
+#top .btn small { display:block; font-size:clamp(8px,.9vw,11px); line-height:1.05; font-weight:900; }
+.pad { position:fixed !important; z-index:17; }
+#leftPad { left:clamp(95px,8vw,128px) !important; bottom:clamp(48px,7.2vh,62px) !important; display:flex !important; flex-direction:row; gap:clamp(18px,2vw,30px) !important; }
+#leftPad .btn { width:clamp(82px,8.2vw,128px) !important; height:clamp(82px,8.2vw,128px) !important; border-radius:50% !important; color:#fff; font-size:clamp(30px,4.5vw,54px) !important; background:linear-gradient(145deg,#202b31a8,#080e13a6) !important; border:2px solid #ffffff67 !important; box-shadow:0 5px 17px #0006,inset 0 1px 0 #ffffff25 !important; }
+#rightPad { display:contents !important; }
+#hornButton { position:fixed; z-index:17; left:clamp(18px,2.2vw,34px); bottom:clamp(168px,24vh,220px); width:clamp(70px,7.2vw,105px) !important; height:clamp(58px,6.5vw,88px) !important; border-radius:22px !important; background:linear-gradient(145deg,#28343cbf,#0d151bd9) !important; border:2px solid #ffffff70 !important; box-shadow:0 5px 14px #0008 !important; font-size:clamp(19px,2.5vw,30px) !important; }
+#goButton { position:fixed; z-index:17; right:clamp(190px,19vw,292px); bottom:clamp(190px,28vh,222px); width:clamp(84px,8.5vw,128px) !important; height:clamp(84px,8.5vw,128px) !important; border-radius:50% !important; border:3px solid #45d8a6 !important; background:linear-gradient(145deg,#122c2bdc,#071614d9) !important; box-shadow:0 0 0 2px #1e9c7955,0 7px 18px #0009,inset 0 1px 0 #ffffff30 !important; color:#8affc9 !important; font-size:clamp(27px,3.3vw,42px) !important; }
+#brakeButton { position:fixed; z-index:17; right:clamp(188px,18.5vw,285px); bottom:clamp(58px,8.2vh,70px); width:clamp(100px,10.5vw,160px) !important; height:clamp(68px,7.5vw,104px) !important; border-radius:25px !important; border:3px solid #db627e !important; background:linear-gradient(145deg,#26151edc,#110b12dc) !important; box-shadow:0 6px 17px #0008,inset 0 1px 0 #ffffff20 !important; color:#ff9bb1 !important; font-size:clamp(23px,2.9vw,36px) !important; }
+#boostButton { position:fixed; z-index:17; right:clamp(24px,5.2vw,80px); bottom:clamp(58px,8.2vh,70px); width:clamp(112px,11.2vw,174px) !important; height:clamp(112px,11.2vw,174px) !important; border-radius:32px !important; border:3px solid #ffc55c !important; background:linear-gradient(145deg,#ff982d,#e36c08) !important; box-shadow:0 0 0 3px #f09b3255,0 8px 24px #0009,inset 0 2px 0 #ffffff65 !important; color:#fff !important; font-size:clamp(28px,3.7vw,47px) !important; text-shadow:0 2px 4px #803500; }
+#goButton small,#brakeButton small,#boostButton small,#hornButton small { font-size:clamp(11px,1.4vw,18px) !important; line-height:1.05; }
+.btn.on { filter:brightness(1.35) !important; transform:scale(.96) !important; }
+#cityTicker { position:fixed; z-index:30; left:0; right:0; bottom:0; height:clamp(34px,7.3vh,55px); box-sizing:border-box; display:flex; align-items:center; overflow:hidden; gap:0; color:#fff; background:linear-gradient(90deg,#062858,#073b7a 55%,#031a3b); border-top:4px solid #f5c629; box-shadow:0 -4px 18px #0007; pointer-events:none; font-size:clamp(13px,1.75vw,24px); font-weight:900; text-shadow:0 2px 3px #000; }
+#cityTicker strong { flex:0 0 auto; align-self:stretch; display:flex; align-items:center; padding:0 clamp(14px,2vw,28px); background:linear-gradient(110deg,#e64d16,#ef8e15); color:#fff; font-size:clamp(13px,1.7vw,23px); clip-path:polygon(0 0,100% 0,87% 100%,0 100%); }
+#cityTicker span { display:inline-block; white-space:nowrap; padding-left:100%; animation:cityTickerMove 25s linear infinite; }
+@keyframes cityTickerMove { from { transform:translateX(0); } to { transform:translateX(-100%); } }
+@media (max-height:520px) and (orientation:landscape) {
+  #money { top:48px; font-size:clamp(33px,5vw,47px); }
+  #timeLabel { top:103px; } #info { top:130px; } #lightStatus { top:160px; }
+  #map { top:70px !important; width:82px !important; height:82px !important; }
+  #pauseButton { top:42%; } #cameraButton { top:61%; }
+  #leftPad { bottom:38px !important; } #leftPad .btn { width:76px !important; height:76px !important; }
+  #goButton { bottom:170px; width:78px !important; height:78px !important; }
+  #brakeButton { bottom:38px; width:95px !important; height:62px !important; }
+  #boostButton { bottom:38px; width:104px !important; height:104px !important; }
+  #hornButton { bottom:145px; }
+  #soundButton,#fpsButton,#lightButton { top:10px; }
+  #cityTicker { height:32px; }
+}
+@media (orientation:portrait) {
+  #hud { opacity:1 !important; }
+  .hud-badges { top:8px; left:8px; }
+  #money { left:10px; top:48px; font-size:34px; }
+  #timeLabel { left:10px; top:92px; }
+  #info { left:10px; top:120px; }
+  #lightStatus { display:none; }
+  #charge { top:8px; right:8px; min-width:78px; font-size:13px; }
+  #bar { top:39px; right:12px; width:76px; }
+  #map { top:52px !important; right:8px !important; width:72px !important; height:72px !important; }
+  #chaseCount { top:52px !important; max-width:60vw; min-width:0; font-size:12px !important; }
+  #leftPad { left:12px !important; bottom:46px !important; }
+  #leftPad .btn { width:62px !important; height:62px !important; }
+  #goButton { right:122px; bottom:156px; width:68px !important; height:68px !important; }
+  #brakeButton { right:120px; bottom:46px; width:80px !important; height:58px !important; }
+  #boostButton { right:18px; bottom:46px; width:86px !important; height:86px !important; }
+  #hornButton { left:12px; bottom:128px; width:58px !important; height:54px !important; }
+  #soundButton,#fpsButton,#lightButton { display:none !important; }
+  #pauseButton { right:8px; top:100px; width:44px !important; height:44px !important; }
+  #cameraButton { right:8px; top:150px; width:44px !important; height:44px !important; }
+  #cityTicker { height:30px; font-size:11px; }
+}
+</style>
+
 </head>
 <body>
 <canvas id="game"></canvas>
 <div id="hud">
+<div class="hud-badges"><span class="hud-tag">ঢাকা সিটি ড্রাইভ</span><span id="todayEarned" class="hud-today">আজকে ৳০</span></div>
 <div id="money"></div>
 <div id="timeLabel">সকাল</div>
 <div id="info"></div>
@@ -311,7 +391,7 @@ body.menu-open #actionPanel, body.menu-open #tripBanner, body.menu-open #signalC
 </div>
 <div class="pad" id="rightPad">
 <button class="btn" id="hornButton">📣<small>হর্ন</small></button>
-<button class="btn" id="goButton">▲<small>সামনে</small></button>
+<button class="btn" id="goButton">▲<small>চালান</small></button>
 <button class="btn" id="boostButton">⚡<small>টান</small></button>
 <button class="btn" id="brakeButton">▼<small>ব্রেক/পেছনে</small></button>
 </div>
@@ -324,7 +404,7 @@ body.menu-open #actionPanel, body.menu-open #tripBanner, body.menu-open #signalC
 <p>ছোট গাড়ি, CNG, বাইক, সাইকেল ও রিকশা ধাক্কা দিয়ে নষ্ট করতে পারবে। বাস বা ট্রাকে ধাক্কা লাগলে গেম ওভার। স্পিড ব্রেকারে গতি কমিয়ে চালাও।</p>
 <p class="menu-feature">চার রাস্তার মোড়ে সিগন্যাল দেখো। লাল সিগন্যাল ভেঙে পুলিশের সামনে গেলে পুলিশ বাইকে পিছু নেবে। তখন ← → বাটন দ্রুত পালা করে চাপলে পুলিশকে ফাঁকি দিতে পারবে; না পারলে ধরে ফেলবে। রাতের বেলায় 💡 চাপলে হেডলাইট জ্বলবে।</p>
 <p>⚡ টান বাটন ধরে রাখলে সবসময় সামনের দিকে Boost হবে; ছেড়ে দিলে বন্ধ। টান দিলে গ্যাস দ্রুত শেষ হবে। চার রাস্তার মোড়ে ← → দিয়ে ঘুরে পাশের রাস্তায় যেতে পারবে। পুলিশের হাতের সিগন্যাল/লাল-হলুদ আলো অমান্য করলে পুলিশ পিছু নেবে—← → পালা করে চাপো। স্পিড ব্রেকার কম আছে: স্বাভাবিক গতিতে হালকা বাউন্স, টান দিয়ে উঠলে CNG উল্টে যাবে। কিবোর্ড: অ্যারো দিয়ে চালাও, Shift ধরে রাখলে টান, G = গ্যাস, H = হর্ন, P = বিরতি। প্রতিবার গেম শুরুতে সময় আলাদা হতে পারে।</p>
-<p>🚨 যানজটে বাইক-ছিনতাইকারী সামনে এসে আড়াআড়ি বাইক রেখে CNG থামাবে, তারপর কিছু টাকা নিয়ে পালাবে। Boost দিয়ে ধাওয়া করে কঠিনভাবে লক্ষ্যভেদ করে বাইকে ধাক্কা দিতে পারলে টাকা ফেরত পাবে; না পারলে সে পালিয়ে যাবে।</p>
+<p>🚨 পটকা পল্টু নামে এক বাইক-ছিনতাইকারী আসার আগে সতর্কবার্তা দেখাবে, তারপর পিছন থেকে ধাওয়া করবে। গাড়ি চালিয়ে গতি ধরে রাখো—ধীরে চালালে বা ব্রেক করলে সে কাছে এসে কিছু টাকা নিয়ে পালাবে।</p>
 <p>📷 ক্যামেরা বাটনে পেছন, সামনে ও চালকের চোখ—এই ৩টি ভিউ বদলাবে। FPS বাটনে ৬০ বা ৩০ FPS লক্ষ্য বেছে নিতে পারবে; আসল FPS ফোনের ক্ষমতার ওপর নির্ভর করবে।</p>
 <p>যাত্রী উঠলে উপরে গন্তব্য দেখাবে। ভুল রাস্তায় নিলে যাত্রী মারবে, ১টা ❤ কমবে।</p>
 <p style="font-size:14px;opacity:.85">Developer: <strong>Arib Mahmud</strong></p>
@@ -454,7 +534,7 @@ if (!gl) { document.body.innerHTML = "<p style='padding:30px;color:#000'>এই 
 // ===== সেটিংস: বদলে দেখতে পারো =====
 const MAX_SPEED = 22;      // CNG-এর স্বাভাবিক সর্বোচ্চ গতি
 const STEER = 2.25;        // স্টিয়ারিংয়ের ঘূর্ণন-গতি
-const FUEL_PER_SECOND = 1.0; // গাড়ি চললে প্রতি সেকেন্ডে ঠিক ১% গ্যাস কমে
+const FUEL_PER_SECOND = 1 / 3; // স্বাভাবিক চালনায় প্রতি ৩ সেকেন্ডে ১% গ্যাস কমে
 const TRAFFIC = 22;        // ঢাকার ব্যস্ত ট্রাফিক
 const PEOPLE = 36;         // রাস্তা ও ফুটপাতের ভিড়
 const FARE = 10, TRIP_BONUS = 50, TRIP_LENGTH = 300;
@@ -1225,7 +1305,7 @@ function reset() {
   jamZones = [P.s + 145, P.s + 610, P.s + 1080];
   nextJam = P.s + 1540;
   beaten = null; signalFlip = {}; sideLife = {}; sun = [0.35, 0.9, 0.42];
-  lastJamNotice = -1; P.robber=null; P.robberCooldown=rand(24, 38);
+  lastJamNotice = -1; P.robber=null; P.robberCooldown=rand(24, 38); P.robberWarningTimer=0; P.robberWarningZone=null;
   screenBumpWait = 0;
   document.body.classList.remove("road-screen-shake");
   potholes = []; potholeFieldCenter = NaN;
@@ -1931,16 +2011,18 @@ function drawBeater(I) {
 function startRobber() {
   const h = P.heading || 0;
   const side = Math.random() < 0.5 ? -1 : 1;
-  const back = 22;
+  const back = 27;
   P.robber = {
-    x: P.x - Math.sin(h)*back + Math.cos(h)*side*4.0,
-    s: P.s - Math.cos(h)*back - Math.sin(h)*side*4.0,
-    heading: h, side, phase: "approach", speed: rand(27, 31),
-    time: 0, blockTime: 0, stealTime: 0, escapeTime: 0,
-    stolen: 0, wreckTime: 0, wobble: rand(0, Math.PI*2), lateralVelocity: 0
+    x: P.x - Math.sin(h)*back + Math.cos(h)*side*2.4,
+    s: P.s - Math.cos(h)*back - Math.sin(h)*side*2.4,
+    heading: h, side, phase: "chase", speed: 0,
+    time: 0, gap: back, slowTime: 0, stealTime: 0,
+    escapeTime: 0, stolen: 0, wobble: rand(0, Math.PI*2)
   };
-  say("⚠️ সামনে বাইক নিয়ে ছিনতাইকারী আসছে! সাবধান!", 3.0);
-  shout("ছিনতাইকারী!");
+  P.robberWarningTimer = 0;
+  P.robberWarningZone = null;
+  say("🏍️ পটকা পল্টু পেছন থেকে আসছে! গতি ধরে রাখো!", 3.2);
+  shout("পটকা পল্টু!");
   tone(420, 0, 0.16, "sawtooth", 0.06, 720);
 }
 
@@ -1948,15 +2030,14 @@ function finishRobberBike(r) {
   if (!r || r.phase === "wrecked") return;
   r.phase = "wrecked";
   r.wreckTime = 0;
-  r.speed = 0;
   const recovered = Math.max(0, r.stolen || 0);
   if (recovered > 0) {
     money += recovered;
     saveBest();
-    say("বাইক ভেঙে ছিনতাইকারী ধরা! চুরি হওয়া " + taka(recovered) + " ফেরত পেয়েছ!", 4.0);
+    say("পটকা পল্টুকে থামিয়েছ! চুরি হওয়া " + taka(recovered) + " ফেরত পেয়েছ!", 4.0);
     shout("টাকা উদ্ধার!");
   } else {
-    say("ছিনতাইকারীকে থামিয়ে দিয়েছ!", 3.2);
+    say("পটকা পল্টুকে থামিয়ে দিয়েছ!", 3.2);
     shout("ধরা পড়েছে!");
   }
   burst(r.x, 0.65, r.s, 20, "#ffc45c");
@@ -1967,105 +2048,72 @@ function finishRobberBike(r) {
   P.robberCooldown = 105 + rand(25, 65);
 }
 
-function placeRobberBlocker(r) {
-  const h = P.heading || 0;
-  // Put the motorcycle directly across the lane, a little ahead of the CNG.
-  const forward = 4.9, side = r.side * 0.10;
-  r.x = P.x + Math.sin(h)*forward + Math.cos(h)*side;
-  r.s = P.s + Math.cos(h)*forward - Math.sin(h)*side;
-  r.heading = h + (r.side > 0 ? Math.PI/2 : -Math.PI/2);
-  r.speed = 0;
-}
-
 function updateRobber(dt) {
   const r = P.robber;
   if (!r) return;
   r.time += dt;
+  const h = P.heading || 0;
+  const fx = Math.sin(h), fs = Math.cos(h);
+  const sx = Math.cos(h), ss = -Math.sin(h);
+  const updateBikeBehind = () => {
+    const sideOffset = r.side * (r.phase === "grab" ? 2.1 : 2.7);
+    const tx = P.x - fx * r.gap + sx * sideOffset;
+    const ts = P.s - fs * r.gap + ss * sideOffset;
+    r.x += clamp(tx - r.x, -30 * dt, 30 * dt);
+    r.s += clamp(ts - r.s, -30 * dt, 30 * dt);
+    r.heading = Math.atan2(P.x - r.x, P.s - r.s);
+  };
 
-  if (r.phase === "approach") {
-    const h = P.heading || 0;
-    r.heading = h;
-    const targetX = P.x + Math.cos(h) * r.side * 1.45;
-    r.x += clamp(targetX - r.x, -17*dt, 17*dt);
-    r.s += Math.cos(h) * r.speed * dt;
-    const d = localDelta(r.x, r.s);
-    // He overtakes the slow CNG and cuts across directly in front of it.
-    if (d.forward >= 4.0 && d.forward <= 8.2 && Math.abs(d.side) < 3.0) {
-      r.phase = "block";
-      r.blockTime = 0;
-      placeRobberBlocker(r);
-      P.v = 0;
-      say("🏍️ ছিনতাইকারী সামনে বাইক আড়াআড়ি রেখে তোমার CNG থামিয়েছে!", 3.2);
-      shout("রাস্তা আটকে দিয়েছে!");
-      tone(310, 0, 0.22, "square", 0.08, 170);
-    } else if (r.time > 6.5 || d.forward > 11) {
-      r.phase = "escape";
-      r.escapeTime = 0;
-      r.stolen = 0;
-      r.heading = h;
-      r.speed = rand(30, 33);
-      say("ছিনতাইকারী সামনে দিয়ে পালাচ্ছে—ধরতে হলে ধাওয়া করো!", 3.0);
+  if (r.phase === "chase") {
+    const slowing = keys.brake || Math.abs(P.v) < 10.5;
+    if (slowing) {
+      r.slowTime += dt;
+      r.gap = Math.max(2.7, r.gap - (keys.brake ? 10.5 : 6.2) * dt);
+    } else {
+      r.slowTime = Math.max(0, r.slowTime - dt * 0.7);
+      r.gap = Math.min(92, r.gap + (Math.abs(P.v) > 14 ? 3.8 : 1.0) * dt);
     }
-  } else if (r.phase === "block") {
-    r.blockTime += dt;
-    placeRobberBlocker(r);
-    P.v = 0;
-    if (r.blockTime >= 0.95) {
-      r.phase = "steal";
+    updateBikeBehind();
+    if (r.gap <= 4.2 || r.slowTime >= 1.7) {
+      r.phase = "grab";
       r.stealTime = 0;
-      say("ছিনতাইকারী CNG-এর সামনে দাঁড়িয়ে টাকা নিচ্ছে!", 2.6);
-      tone(240, 0, 0.14, "triangle", 0.07, 160);
+      r.gap = 3.0;
+      say("⚠️ পটকা পল্টু কাছে চলে এসেছে!", 2.2);
+      tone(310, 0, 0.17, "square", 0.07, 190);
+    } else if (r.gap >= 82 || r.time > 18) {
+      say("পটকা পল্টু পিছনে পড়ে গেছে!", 2.2);
+      P.robber = null;
+      P.robberCooldown = 90 + rand(25, 45);
+      P.robberWarningTimer = 0;
+      P.robberWarningZone = null;
+      return;
     }
-  } else if (r.phase === "steal") {
+  } else if (r.phase === "grab") {
     r.stealTime += dt;
-    placeRobberBlocker(r);
-    P.v = 0;
-    if (r.stealTime >= 0.78) {
-      // Never take the player's entire balance. With one taka, he gets nothing.
-      const steal = money > 1 ? clamp(Math.round(money * rand(0.12, 0.22)), 1, money - 1) : 0;
+    r.gap = 2.7;
+    updateBikeBehind();
+    if (r.stealTime >= 0.95) {
+      const steal = money > 0 ? clamp(Math.round(money * rand(0.08, 0.16)), 1, money) : 0;
       r.stolen = steal;
       money = Math.max(0, money - steal);
       r.phase = "escape";
       r.escapeTime = 0;
-      r.heading = P.heading || 0;
-      r.speed = rand(35.5, 37);
-      r.x = P.x + Math.sin(r.heading)*4.7 + Math.cos(r.heading)*r.side*1.25;
-      r.s = P.s + Math.cos(r.heading)*4.7 - Math.sin(r.heading)*r.side*1.25;
-      r.lateralVelocity = r.side * 3.2;
-      if (steal > 0) {
-        say("ছিনতাইকারী " + taka(steal) + " নিয়ে দ্রুত বাইকে পালাচ্ছে! ধাক্কা দিয়ে থামাও!", 4.0);
-        shout("টাকা নিয়ে পালাচ্ছে!");
-      } else {
-        say("তোমার কাছে টাকা নেই—ছিনতাইকারী বাইকে পালাচ্ছে!", 3.5);
-      }
+      if (steal > 0) say("পটকা পল্টু " + taka(steal) + " নিয়ে পালিয়েছে! পরেরবার গতি কমিও না।", 3.8);
+      else say("পটকা পল্টু কাছে এসেছিল, কিন্তু নেওয়ার মতো টাকা পায়নি!", 3.0);
       tone(520, 0, 0.12, "square", 0.07, 880);
     }
   } else if (r.phase === "escape") {
     r.escapeTime += dt;
-    const h = r.heading || 0;
-    // Fast getaway with repeated lane changes; catching him requires a well-timed boost and a clean hit.
-    const weave = Math.cos(r.escapeTime * 2.9 + r.wobble) * 3.0;
-    const forwardX = Math.sin(h), forwardS = Math.cos(h);
-    const sideX = Math.cos(h), sideS = -Math.sin(h);
-    r.x += (forwardX * r.speed + sideX * weave) * dt;
-    r.s += (forwardS * r.speed + sideS * weave) * dt;
-    r.x = clamp(r.x, -ROAD_EDGE + 1.3, ROAD_EDGE - 1.3);
-    r.heading = h + Math.atan2(weave, Math.max(12, r.speed)) * 0.24;
-
-    const hit = localDelta(r.x, r.s);
-    // Deliberately narrow collision window: normal-speed contact is not enough.
-    if (hit.forward > -0.55 && hit.forward < 1.45 && Math.abs(hit.side) < 0.92 && Math.abs(P.v) > 23) {
-      finishRobberBike(r);
-    } else if (r.escapeTime > 10.5 || Math.hypot(r.x-P.x, r.s-P.s) > 165 || r.s < P.s - 18) {
-      if (r.stolen > 0) say("ছিনতাইকারী পালিয়ে গেছে! " + taka(r.stolen) + " টাকা আর ফেরত পাওয়া গেল না।", 4.0);
-      else say("ছিনতাইকারী বাইক নিয়ে পালিয়ে গেছে!", 3.0);
-      P.robberCooldown = 105 + rand(25, 65);
+    r.gap = Math.min(95, r.gap + 13 * dt);
+    updateBikeBehind();
+    if (r.escapeTime > 3.0 || r.gap >= 45) {
       P.robber = null;
-      return;
+      P.robberCooldown = 105 + rand(25, 65);
+      P.robberWarningTimer = 0;
+      P.robberWarningZone = null;
     }
   } else if (r.phase === "wrecked") {
-    r.wreckTime += dt;
-    r.wobble += dt;
+    r.wreckTime = (r.wreckTime || 0) + dt;
     if (r.wreckTime > 1.8) P.robber = null;
   }
 }
@@ -2105,7 +2153,7 @@ function update(dt) {
   // The robber physically blocks the road for the short theft animation.
   if (robberBlocking) P.v = 0;
   if (!robberBlocking && fuel > 0 && (Math.abs(P.v) > 0.5 || keys.go || boosting)) {
-    fuel = Math.max(0, fuel - FUEL_PER_SECOND * dt);
+    fuel = Math.max(0, fuel - (boosting ? 1 : FUEL_PER_SECOND) * dt); // টান ১%/সেকেন্ড, স্বাভাবিক ১%/৩ সেকেন্ড
   }
   if (!P.fuelWarnings) P.fuelWarnings = {};
   for (const level of [20,10,5,2]) {
@@ -2198,9 +2246,24 @@ function update(dt) {
     lastJamNotice = jamNear;
     say("সামনে বড় যানজট! ধীরে চালাও।", 2.4);
   }
-  // In a real traffic jam, a fast motorcycle approaches instead of stopping the player's CNG.
-  if (!sharedFollower && !P.robber && P.robberCooldown <= 0 && (jamNear !== undefined || jamCars.length >= 4) && Math.abs(P.v) < 7 && Math.random() < dt * 0.22) {
-    startRobber();
+  // আগেভাগে নামসহ সতর্কবার্তা; এরপর বাইকটি পিছন থেকে তাড়া করে।
+  if (!sharedFollower && !P.robber && P.robberCooldown <= 0) {
+    if (P.robberWarningTimer <= 0 && P.robberWarningZone == null) {
+      const upcomingRobberZone = jamZones.find(z => z - P.s > 42 && z - P.s < 155);
+      if (upcomingRobberZone !== undefined) {
+        P.robberWarningZone = upcomingRobberZone;
+        P.robberWarningTimer = 2.8;
+        say("⚠️ পটকা পল্টু আসছে! গতি ধরে রাখো—ব্রেক কোরো না!", 3.0);
+        shout("পটকা পল্টু আসছে!");
+      }
+    }
+    if (P.robberWarningTimer > 0) {
+      P.robberWarningTimer = Math.max(0, P.robberWarningTimer - dt);
+      if (P.robberWarningTimer === 0) startRobber();
+    }
+    if (P.robberWarningZone != null && P.s > P.robberWarningZone + 50) {
+      P.robberWarningZone = null; P.robberWarningTimer = 0;
+    }
   }
 
   // Road height remains clear under the elevated flyover; the bridge is visual overhead geometry.
@@ -3382,10 +3445,11 @@ function drawScene() {
 const map = $("map").getContext("2d");
 function drawHud() {
   $("money").textContent = taka(money);
+  $("todayEarned").textContent = "আজকে " + taka(money);
   $("info").textContent = "❤".repeat(Math.max(0, lives)) + "  " + bn(Math.abs(P.v) * 2) + " কিমি/ঘ";
   $("timeLabel").textContent = dayInfo().name + (isNightTime() ? " · রাত" : "");
   const pumpNearby = stations.some(st => !st.used && Math.abs(P.s - st.s) < 12 && Math.abs(P.x - (st.x || st.side * 22.65)) < 7);
-  $("charge").textContent = "CNG গ্যাস " + bn(fuel) + "%" + (pumpNearby ? " · পাম্প কাছে" : "") + "";
+  $("charge").textContent = bn(fuel) + "%" + (pumpNearby ? " · পাম্প" : "");
   $("lightStatus").textContent = "লাইট চার্জ " + bn(lightCharge) + "%" + (headlightsOn ? " · জ্বলছে" : "");
   $("fill").style.width = fuel + "%";
   $("fill").style.background = fuel > 50 ? "#00c853" : fuel > 20 ? "#ff8f00" : "#d50000";
@@ -3407,11 +3471,13 @@ function drawHud() {
     chip.textContent = label + " · " + bn(stopAt) + " মি";
     chip.style.color = chip.style.borderColor = color;
   }
-  const chaseVisible = (P.robber || policeChase || chasers.length) && state !== "over";
+  const robberVisible = !!(P.robber && P.robber.phase !== "escape");
+  const chaseVisible = (robberVisible || P.robberWarningTimer > 0 || policeChase || chasers.length) && state !== "over";
   $("chaseCount").style.display = chaseVisible ? "block" : "none";
-  $("chaseCount").textContent = P.robber
-    ? (P.robber.phase === "wrecked" ? "✅ বাইক থেমেছে — টাকা উদ্ধার!" : P.robber.phase === "escape" ? "🏍️ ছিনতাইকারী পালাচ্ছে — Boost দিয়ে ধাওয়া করো!" : P.robber.phase === "steal" ? "💰 ছিনতাইকারী টাকা নিচ্ছে!" : P.robber.phase === "block" ? "🛑 বাইক দিয়ে রাস্তা আটকে দিয়েছে!" : "⚠️ বাইকে ছিনতাইকারী এগিয়ে আসছে!")
-    : policeChase ? "পুলিশ CNG ধরে টানছে! ← → পালা করে চাপো • " + bn(Math.round(policeChase.escape)) + "%" : bn(chasers.length) + " জন মানুষ পেছনে";
+  $("chaseCount").textContent = robberVisible
+    ? (P.robber.phase === "grab" ? "পটকা পল্টু ধরে ফেলছে!" : "পাবলিক পিছে! ১ জন")
+    : P.robberWarningTimer > 0 ? "⚠️ পটকা পল্টু আসছে!"
+    : policeChase ? "পুলিশ পিছে! ← → পালা করে চাপো • " + bn(Math.round(policeChase.escape)) + "%" : "পাবলিক পিছে! " + bn(chasers.length) + " জন";
   map.clearRect(0, 0, 70, 120);
   const dot = (x, s, color, size) => {
     const d = s - P.s;
@@ -4945,5 +5011,6 @@ if (mp.name) updateProfileLine();
 
 }
 </script>
+<div id="cityTicker" aria-label="ঢাকা শহরের খবর"><strong>সর্বশেষ</strong><span>রাজধানীর সড়কে অটো চলাচল স্বাভাবিক, যানজট ছাড়া সব নিয়ন্ত্রণে</span></div>
 </body>
 </html>
