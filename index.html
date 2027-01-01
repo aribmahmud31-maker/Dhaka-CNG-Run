@@ -526,9 +526,21 @@ html body #mpHud { bottom:calc(clamp(24px,5vh,36px) + 6px); }
   html body #boostButton, html body #brakeButton { bottom:34px !important; }
   html body #goButton { bottom:94px !important; }
 }
-#howTo { width:100%; flex-shrink:0; border-radius:12px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14); }
-#howTo summary { padding:9px 12px; font-size:13px; font-weight:800; cursor:pointer; }
-#howTo p { padding:0 12px 10px; }
+*, *::before, *::after { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+#startScreen .home-help { width:100%; min-height:42px; flex-shrink:0; }
+html body #helpScreen { z-index:19; padding:10px; }
+.help-panel { width:min(640px,94vw); max-height:calc(100dvh - 20px - clamp(24px,5vh,36px)); display:flex; flex-direction:column; border-radius:18px; overflow:hidden; background:rgba(8,30,36,.97); border:1px solid rgba(255,255,255,.2); margin-bottom:clamp(24px,5vh,36px); }
+.help-head { display:flex; align-items:center; gap:14px; padding:10px 14px; background:rgba(255,255,255,.08); font-size:17px; }
+.help-body { overflow-y:auto; touch-action:pan-y; padding:8px 16px 16px; display:flex; flex-direction:column; gap:10px; text-align:left; }
+.help-body p { font-size:13px; flex-shrink:0; }
+.help-body .ui-btn { flex-shrink:0; }
+@media (max-height:420px) {
+  html body #startScreen h1 { font-size:22px; line-height:1.15; margin:0; }
+  html body #startScreen button.big, html body #startScreen #homeFriendsButton { min-height:34px !important; height:36px; padding-top:2px !important; padding-bottom:2px !important; margin-top:2px; margin-bottom:2px; }
+  html body #startScreen hr { margin:2px 0; }
+  html body #startScreen .home-help { min-height:34px; }
+  html body #startScreen p { margin-top:1px; margin-bottom:1px; }
+}
 </style>
 </head>
 <body>
@@ -782,15 +794,18 @@ precision mediump float;
 const MAIN = compile(`
   attribute vec3 pos, normal;
   attribute vec4 m0, m1, m2, m3, inst;
-  uniform mat4 view, lightView;
+  uniform mat4 view, lightView, tile;
+  varying vec2 vRoad;
   varying vec3 vWorld, vNormal, vLocal, vLocalN, vSize, vColor;
   varying float vMat;
   varying vec4 vShadow;
   void main() {
     mat4 M = mat4(m0, m1, m2, m3);
-    vec4 w = M * vec4(pos, 1.0);
+    vec4 r = M * vec4(pos, 1.0);
+    vec4 w = tile * r;
+    vRoad = r.xz;
     vec3 s2 = vec3(dot(m0.xyz, m0.xyz), dot(m1.xyz, m1.xyz), dot(m2.xyz, m2.xyz));
-    vNormal = mat3(M) * (normal / max(s2, vec3(1e-8)));
+    vNormal = mat3(tile) * (mat3(M) * (normal / max(s2, vec3(1e-8))));
     vWorld = w.xyz;
     vLocal = pos; vLocalN = normal; vSize = sqrt(s2);
     vColor = inst.rgb; vMat = inst.a;
@@ -799,7 +814,9 @@ const MAIN = compile(`
   }`, PRECISION + `
   varying vec3 vWorld, vNormal, vLocal, vLocalN, vSize, vColor;
   varying float vMat;
+  varying vec2 vRoad;
   varying vec4 vShadow;
+  uniform sampler2D noiseTex;
   uniform vec3 camPos, sunDir, sunColor, skyAmb, groundAmb, fogColor, zenith;
   uniform float night, scroll, shadowOn, shadowTexel, lampOn, clockT;
   uniform vec3 lampPos;
@@ -815,7 +832,7 @@ const MAIN = compile(`
   float noise(vec2 p) {
     vec2 i = floor(p), f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+    return texture2D(noiseTex, (i + f + 0.5) / 256.0).r;
   }
   float unpackDepth(vec4 c) { return dot(c, vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 1.0 / 16581375.0)); }
   float shadowAt(vec2 uv, float z) { return step(z - 0.0012, unpackDepth(texture2D(shadowMap, uv))); }
@@ -838,25 +855,43 @@ const MAIN = compile(`
     if (dot(N, V) < 0.0 && mat == 20) N = -N;
     vec3 base = vColor;
     float dist = length(camPos - vWorld);
-    vec2 g = vec2(vWorld.x, vWorld.z - scroll);        // রাস্তার সাথে স্থির থাকা স্থানাঙ্ক
+    vec2 g = vec2(vRoad.x, vRoad.y - scroll);        // রাস্তার সাথে স্থির থাকা স্থানাঙ্ক
     float detail = 1.0 - smoothstep(14.0, 55.0, dist);
     float spec = 0.04, gloss = 16.0, reflectivity = 0.0, emit = 0.0, alpha = 1.0;
     float up = step(0.6, N.y);
 
-    if (mat == 1) {                       // পিচঢালা রাস্তা
-      float grain = noise(g * 17.0) - 0.5, stone = hash(floor(g * 9.0)) - 0.5;
-      float wide = noise(g * 0.21) - 0.5, patch = noise(g * vec2(0.55, 0.16) + 7.0) - 0.5;
-      base *= 1.0 + (grain * 0.22 + stone * 0.14) * detail + wide * 0.20 + patch * 0.14;
-      float lane = abs(fract(g.x / 9.6) - 0.5);
-      base *= 1.0 - smoothstep(0.18, 0.0, lane) * 0.07;      // চাকার দাগ
+    if (mat == 1 || mat == 17) {          // পিচঢালা রাস্তা (17 = মোড়ের ভেতর)
+      float grain = noise(g * 17.0) - 0.5, stone = noise(g * 9.0 + 31.0) - 0.5;
+      float wide = noise(g * 0.21) - 0.5, patches = noise(g * vec2(0.55, 0.16) + 7.0) - 0.5;
+      base *= 1.0 + (grain * 0.24 + stone * 0.15) * detail + wide * 0.20 + patches * 0.14;
       spec = 0.10; gloss = 30.0;
+      if (detail > 0.01) {                 // ফাটল, খোয়ার দানা
+        float crack = abs(noise(g * vec2(0.9, 0.55) + 13.0) - 0.5);
+        float area = smoothstep(0.56, 0.72, noise(g * 0.13 + 41.0));
+        base *= 1.0 - smoothstep(0.014, 0.0, crack) * area * 0.34 * detail;
+        base += smoothstep(0.80, 0.95, noise(g * 23.0)) * 0.07 * detail;
+      }
+      if (mat == 1) {
+        float ax = abs(g.x);
+        float d = min(abs(ax - 5.0), min(abs(ax - 14.75), abs(ax - 23.5)));
+        base *= 1.0 - smoothstep(1.0, 0.0, d) * noise(g * vec2(1.4, 0.22) + 5.0) * 0.26;        // তেলের দাগ
+        base *= 1.0 + smoothstep(0.45, 0.0, abs(d - 1.15)) * 0.085;                                // চাকায় মসৃণ পথ
+        spec += smoothstep(0.45, 0.0, abs(d - 1.15)) * 0.10;
+        float dust = (smoothstep(24.6, 27.7, ax) + smoothstep(2.7, 1.0, ax)) * noise(g * vec2(1.3, 0.5));
+        base = mix(base, vec3(0.50, 0.44, 0.35), clamp(dust * 0.75, 0.0, 0.6));                    // ধারের ধুলা
+        base *= 1.0 - step(abs(fract(g.y / 23.7) - 0.5), 0.0035) * 0.30 * detail;                  // পিচের জোড়া
+      }
+    } else if (mat == 16) {               // ক্ষয়ে যাওয়া রাস্তার রং
+      float worn = smoothstep(0.50, 0.80, noise(g * 3.3)) * 0.60 + noise(g * 0.45) * 0.18;
+      base = mix(base, vec3(0.29, 0.30, 0.31), worn) * (0.94 + noise(g * 15.0) * 0.12);
+      spec = 0.07;
     } else if (mat == 2 || mat == 8) {    // প্লাস্টার আর কংক্রিট
-      float a = noise(vec2(vWorld.x + g.y, vWorld.y) * 0.7), b = noise(vec2(vWorld.x + g.y, vWorld.y) * 6.0);
-      float streak = noise(vec2((vWorld.x + g.y) * 2.3, vWorld.y * 0.18));
+      float a = noise(vec2(g.x + g.y, vWorld.y) * 0.7), b = noise(vec2(g.x + g.y, vWorld.y) * 6.0);
+      float streak = noise(vec2((g.x + g.y) * 2.3, vWorld.y * 0.18));
       base *= 0.90 + a * 0.18 + (b - 0.5) * 0.12 * detail - max(0.0, streak - 0.6) * 0.35 * (1.0 - up);
       if (mat == 8 && up > 0.5) base *= 0.92 + noise(g * 5.0) * 0.16;
     } else if (mat == 3) {                // ইটের দেয়াল
-      vec2 b = vec2((vWorld.x + g.y) * 2.6, vWorld.y * 5.2);
+      vec2 b = vec2((g.x + g.y) * 2.6, vWorld.y * 5.2);
       b.x += step(1.0, mod(b.y, 2.0)) * 0.5;
       vec2 f = fract(b);
       float mortar = max(step(f.x, 0.07), step(f.y, 0.14));
@@ -994,8 +1029,8 @@ const MAIN = compile(`
 const DEPTH = compile(`
   attribute vec3 pos, normal;
   attribute vec4 m0, m1, m2, m3, inst;
-  uniform mat4 lightView;
-  void main() { gl_Position = lightView * mat4(m0, m1, m2, m3) * vec4(pos, 1.0); }`, PRECISION + `
+  uniform mat4 lightView, tile;
+  void main() { gl_Position = lightView * tile * mat4(m0, m1, m2, m3) * vec4(pos, 1.0); }`, PRECISION + `
   void main() {
     vec4 enc = fract(gl_FragCoord.z * vec4(1.0, 255.0, 65025.0, 16581375.0));
     gl_FragColor = enc - enc.yzww * vec4(1.0 / 255.0, 1.0 / 255.0, 1.0 / 255.0, 0.0);
@@ -1004,15 +1039,16 @@ const DEPTH = compile(`
 const SKY = compile(`
   attribute vec3 pos;
   varying vec2 v;
-  void main() { v = pos.xy; gl_Position = vec4(pos.xy, 0.999, 1.0); }`, PRECISION + `
+  void main() { v = pos.xy; gl_Position = vec4(pos.xy, 0.99999, 1.0); }`, PRECISION + `
   varying vec2 v;
   uniform vec3 fwd, right, upv, zenith, fogColor, sunDir, sunTint, cloudColor;
   uniform vec2 tanHalf;
   uniform float night, clockT;
   float hash(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+  uniform sampler2D noiseTex;
   float noise(vec2 p) {
     vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+    return texture2D(noiseTex, (i + f + 0.5) / 256.0).r;
   }
   void main() {
     vec3 d = normalize(fwd + right * v.x * tanHalf.x + upv * v.y * tanHalf.y);
@@ -1215,8 +1251,11 @@ gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
 // ম্যাট্রিক্স (column-major)
 const identity = () => [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
+const matrixPool = [];
+let matrixUsed = 0;
+const newMatrix = () => matrixPool[matrixUsed] ? matrixPool[matrixUsed++] : (matrixPool[matrixUsed++] = new Array(16));
 function multiply(a, b) {
-  const r = new Array(16);
+  const r = newMatrix();
   for (let c = 0; c < 4; c++) {
     const b0 = b[c*4], b1 = b[c*4+1], b2 = b[c*4+2], b3 = b[c*4+3];
     r[c*4]   = a[0]*b0 + a[4]*b1 + a[8]*b2  + a[12]*b3;
@@ -1227,15 +1266,19 @@ function multiply(a, b) {
   return r;
 }
 // সরানো (x,y,z), তারপর ঘোরানো (ry, rx, rz)
+function turnAxes(m, i, j, angle) {
+  const c = Math.cos(angle), s = Math.sin(angle);
+  for (let k = 0; k < 3; k++) { const a = m[i+k], b = m[j+k]; m[i+k] = a*c + b*s; m[j+k] = b*c - a*s; }
+}
 function place(parent, x, y, z, ry, rx, rz) {
-  const m = parent.slice();
+  const m = newMatrix();
+  for (let i = 0; i < 16; i++) m[i] = parent[i];
   m[12] += parent[0]*x + parent[4]*y + parent[8]*z;
   m[13] += parent[1]*x + parent[5]*y + parent[9]*z;
   m[14] += parent[2]*x + parent[6]*y + parent[10]*z;
-  const turn = (i, j, c, s) => { for (let k = 0; k < 3; k++) { const a = m[i+k], b = m[j+k]; m[i+k] = a*c + b*s; m[j+k] = b*c - a*s; } };
-  if (ry) turn(8, 0, Math.cos(ry), Math.sin(ry));
-  if (rx) turn(4, 8, Math.cos(rx), Math.sin(rx));
-  if (rz) turn(0, 4, Math.cos(rz), Math.sin(rz));
+  if (ry) turnAxes(m, 8, 0, ry);
+  if (rx) turnAxes(m, 4, 8, rx);
+  if (rz) turnAxes(m, 0, 4, rz);
   return m;
 }
 
@@ -1246,7 +1289,7 @@ function paint(c) {
     mat: c.length > 7 ? Number(c.slice(8)) : (["#fff6c8", "#fffef5", "#ff1f1f", "#ffc400", "#00ff5a", "#ff3030"].includes(c) ? 13 : 0)
   });
 }
-let cam = null, drawCount = 0;
+let cam = null, drawCount = 0, bakeDistance = 0;
 const tmp = new Float32Array(16);
 function emitShape(shape, m, color) {
   const p = paint(color);
@@ -1254,7 +1297,7 @@ function emitShape(shape, m, color) {
 }
 // দূরত্ব অনুযায়ী সহজ আকার বেছে নেয়, চোখে না পড়লে আঁকেই না
 function pickShape(shape, size, far) {
-  if (far <= 0 || shape === glassCube || shape === blobCube || shape === puff) return shape;
+  if (far <= 0 || shape === BLOW || shape === glassCube || shape === blobCube || shape === puff) return shape;
   const k = size / far;
   if (k < 0.0028) return null;
   if (k < 0.022 && shape !== LEAF && shape !== WHEEL) return CUBE;
@@ -1267,6 +1310,9 @@ function submit(shape, m, w, h, d, color) {
     const f = ax * cam.fx + az * cam.fz;
     if (f < -r - cam.back || f > 270 + r || Math.abs(ax * cam.fz - az * cam.fx) > Math.max(0, f) * cam.tan + r * 1.3 + cam.back + 3) return;
     shape = pickShape(shape, Math.max(w, h, d), Math.hypot(ax, az));
+    if (!shape) return;
+  } else if (bakeDistance) {
+    shape = pickShape(shape, Math.max(w, h, d), bakeDistance);
     if (!shape) return;
   }
   drawCount++;
@@ -1285,7 +1331,10 @@ function tube(parent, a, b, size, color, shape) {
   if (Math.abs(uz) > 0.9) { px = 0; py = -uz; pz = uy; }
   const L = Math.hypot(px, py, pz); px /= L; py /= L; pz /= L;
   const qx = py*uz - pz*uy, qy = pz*ux - px*uz, qz = px*uy - py*ux;
-  const local = [px*size, py*size, pz*size, 0, dx, dy, dz, 0, qx*size, qy*size, qz*size, 0, (a[0]+b[0])/2, (a[1]+b[1])/2, (a[2]+b[2])/2, 1];
+  const local = newMatrix();
+  local[0] = px*size; local[1] = py*size; local[2] = pz*size; local[3] = 0; local[4] = dx; local[5] = dy; local[6] = dz; local[7] = 0;
+  local[8] = qx*size; local[9] = qy*size; local[10] = qz*size; local[11] = 0;
+  local[12] = (a[0]+b[0])/2; local[13] = (a[1]+b[1])/2; local[14] = (a[2]+b[2])/2; local[15] = 1;
   const m = multiply(parent, local);
   submit(shape || CYL, m, size, len, size, color);
 }
@@ -1316,6 +1365,62 @@ const wheel = (p, x, y, z, size, width, spin, thin) => {
   for (let i = 0; i < 3; i++) box(M, out * width * 0.63, 0, 0, 0.02, size * 0.46, size * 0.07, "#c6cdd0@6", i * Math.PI / 3, 0);
   draw(WHEEL, M, out * width * 0.66, 0, 0, 0.05, size * 0.17, size * 0.17, "#d9dee0@6");
 };
+
+const noiseTexture = gl.createTexture();
+{
+  const data = new Uint8Array(256 * 256);
+  let seed = 12345;
+  for (let i = 0; i < data.length; i++) { seed = (seed * 1103515245 + 12345) % 2147483648; data[i] = (seed >> 16) & 255; }
+  gl.activeTexture(gl.TEXTURE2);
+  gl.bindTexture(gl.TEXTURE_2D, noiseTexture);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 256, 256, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, data);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+}
+// ----- স্থির শহর একবার বানিয়ে GPU-তে রেখে দেওয়া -----
+function bakeGeometry(distance, drawFn) {
+  clearDrawBatches();
+  const oldCam = cam;
+  cam = null; bakeDistance = distance;
+  drawFn();
+  bakeDistance = 0; cam = oldCam;
+  const pack = shapes => shapes.filter(q => q.n).map(q => {
+    const data = new Float32Array(q.data.subarray(0, q.n * 20));
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    return { shape: q, buffer, n: q.n, data };
+  });
+  const out = { solid: pack(allShapes), glass: pack(glassShapes) };
+  clearDrawBatches();
+  return out;
+}
+function flushStatic(parts) {
+  for (const p of parts) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, p.shape.buffer);
+    gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
+    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+    if (instancingExt) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, p.buffer);
+      for (let i = 0; i < 5; i++) {
+        gl.enableVertexAttribArray(2 + i);
+        gl.vertexAttribPointer(2 + i, 4, gl.FLOAT, false, 80, i * 16);
+        instancingExt.vertexAttribDivisorANGLE(2 + i, 1);
+      }
+      instancingExt.drawArraysInstancedANGLE(gl.TRIANGLES, 0, p.shape.count, p.n);
+      for (let i = 0; i < 5; i++) instancingExt.vertexAttribDivisorANGLE(2 + i, 0);
+    } else {
+      for (let i = 0; i < 5; i++) gl.disableVertexAttribArray(2 + i);
+      for (let k = 0; k < p.n; k++) {
+        for (let i = 0; i < 5; i++) gl.vertexAttrib4fv(2 + i, p.data.subarray(k * 20 + i * 4, k * 20 + i * 4 + 4));
+        gl.drawArrays(gl.TRIANGLES, 0, p.shape.count);
+      }
+    }
+  }
+}
 
 // ===== সমতল শহুরে রাস্তা: কোনো ফ্লাইওভার নেই =====
 // ===== খেলার অবস্থা =====
@@ -1842,6 +1947,7 @@ function earn(amount) { money = Math.max(0, money + amount); saveBest(); }
 
 // ===== শব্দ (সব কোড দিয়ে বানানো) =====
 let audio = null, master, engine, engineGain, engineHarmonic, engineHarmonicGain, engineNoiseSource, engineNoiseFilter, engineNoiseGain, noise;
+let cngSource = null, cngGain = null;
 function setupSound() {
   try {
     if (!audio) {
@@ -1883,6 +1989,29 @@ function setupSound() {
       engineNoiseFilter.connect(engineNoiseGain);
       engineNoiseGain.connect(master);
       engineNoiseSource.start();
+
+      // CNG ইঞ্জিনের "ভট ভট" আওয়াজ: প্রতিটা স্ট্রোকের ধাক্কা আর টিনের ঝনঝনানি
+      const rate = audio.sampleRate, beats = 16, put = audio.createBuffer(1, rate, rate), w = put.getChannelData(0);
+      for (let k = 0; k < beats; k++) {
+        const start = Math.floor(k * rate / beats), len = Math.floor(rate / beats), force = 0.82 + Math.random() * 0.32;
+        for (let i = 0; i < len; i++) {
+          const t = i / rate, body = Math.sin(6.2832 * 82 * t) * 0.65 + Math.sin(6.2832 * 165 * t) * 0.55 + Math.sin(6.2832 * 330 * t) * 0.30;
+          const bang = (Math.random() * 2 - 1) * Math.exp(-t * 95) * 0.95;
+          const rattle = Math.sin(6.2832 * 930 * t) * Math.exp(-t * 75) * 0.22;
+          w[start + i] = (body * Math.exp(-t * 42) + bang + rattle) * force * Math.min(1, i / 40) * Math.min(1, (len - i) / 60);
+        }
+      }
+      let peak = 0;
+      for (let i = 0; i < w.length; i++) peak = Math.max(peak, Math.abs(w[i]));
+      for (let i = 0; i < w.length; i++) w[i] *= 0.95 / peak;
+      cngSource = audio.createBufferSource();
+      cngSource.buffer = put; cngSource.loop = true;
+      const tone3 = audio.createBiquadFilter();
+      tone3.type = "lowpass"; tone3.frequency.value = 2400;
+      cngGain = audio.createGain();
+      cngGain.gain.value = 0;
+      cngSource.connect(tone3); tone3.connect(cngGain); cngGain.connect(master);
+      cngSource.start();
     }
     if (audio.state === "suspended") audio.resume();
   } catch (e) { console.warn("CNG audio setup:", e); }
@@ -3112,7 +3241,9 @@ function drawHuman(M, shirtColor, swing, waving, o) {
   const kind = seed % 4, skin = SKINS[(seed >> 3) % 4], pants = PANTS[(seed >> 5) % 4];
   const woman = kind === 2 && !o.man, lungi = kind === 0 && !o.man;
   const far = distanceToCamera(M);
-  const moving = Math.min(1, Math.abs(swing));
+  if (o.phase !== undefined) swing = -Math.sin(o.phase) * o.amp;
+  const moving = o.phase !== undefined ? Math.min(1, o.amp) : Math.min(1, Math.abs(swing));
+  const fear = o.fear || 0;
   const t = clock + (seed % 100) * 0.37;
   const hair = "#15100d@11";
   if (far > 85) {
@@ -3121,9 +3252,9 @@ function drawHuman(M, shirtColor, swing, waving, o) {
     ball(M, 0, 1.73, 0, 0.29, 0.34, 0.29, skin);
     return;
   }
-  const bob = o.sit ? 0 : Math.abs(Math.cos(Math.asin(clamp(swing, -1, 1)))) * moving * 0.05;
+  const bob = o.sit ? 0 : Math.abs(o.phase !== undefined ? Math.cos(o.phase) : Math.cos(Math.asin(clamp(swing, -1, 1)))) * moving * 0.055;
   const breathe = Math.sin(t * 1.9) * 0.008;
-  const hipY = 0.92 + bob - moving * 0.02;
+  const hipY = 0.92 + bob - moving * 0.02 - fear * 0.06;
   if (!o.sit && !o.noShadow) blob(M, 0.8, 0.65, 0.02);
   // --- পা: কোমর, হাঁটু, গোড়ালি ---
   for (const side of [-1, 1]) {
@@ -3131,11 +3262,15 @@ function drawHuman(M, shirtColor, swing, waving, o) {
     if (o.sit) {
       a = 1.42; bend = 1.35;
       if (o.pedal !== undefined) { const ph = o.pedal + (side > 0 ? Math.PI : 0); a = 0.95 + Math.sin(ph) * 0.35; bend = 1.15 + Math.cos(ph) * 0.45; }
+    } else if (o.phase !== undefined) {
+      const ph = o.phase + (side > 0 ? Math.PI : 0);
+      a = Math.sin(ph) * 0.50 * o.amp + fear * 0.16;
+      bend = Math.max(0, Math.cos(ph)) * 1.05 * o.amp + o.amp * 0.08 + fear * 0.34;
     } else {
       a = side * swing * 0.48;
       bend = Math.max(0, side * Math.cos(Math.asin(clamp(swing, -1, 1))) * (o.phaseDir || 1)) * moving * 0.9 + moving * 0.08;
     }
-    const hx = side * 0.11;
+    const hx = side * (0.11 + fear * 0.05);
     const knee = [hx, hipY - Math.cos(a) * 0.43, -Math.sin(a) * 0.43];
     const ankle = [hx, knee[1] - Math.cos(a - bend) * 0.42, knee[2] - Math.sin(a - bend) * 0.42];
     const legColor = woman ? pants : pants;
@@ -3147,8 +3282,8 @@ function drawHuman(M, shirtColor, swing, waving, o) {
   if (lungi && !o.sit) taper(M, 0, hipY - 0.30, 0, 0.44, 0.62, 0.32, pants, Math.PI, 0);
   if (woman && !o.sit) taper(M, 0, hipY - 0.20, 0, 0.56, 0.66, 0.44, shirt);
   // --- ধড় ---
-  const lean = o.lean || 0;
-  const B = place(M, 0, hipY, 0, moving * swing * 0.10, -lean - moving * 0.05);
+  const lean = (o.lean || 0) - fear * 0.24;
+  const B = place(M, 0, hipY, 0, moving * swing * 0.14, -lean - moving * 0.06, o.phase !== undefined ? Math.sin(o.phase) * 0.035 * moving : 0);
   soft(B, 0, 0.02, 0, 0.36, 0.22, 0.25, pants);
   taper(B, 0, 0.30, 0, 0.45, 0.48, 0.29 + breathe, shirt, Math.PI, 0);
   soft(B, 0, 0.51 + breathe, 0, 0.49, 0.17, 0.26 + breathe, shirt);
@@ -3172,8 +3307,17 @@ function drawHuman(M, shirtColor, swing, waving, o) {
     } else {
       const a = -side * swing * 0.55 + Math.sin(t * 1.3 + side) * 0.03;
       elbow = [sh[0] + side * 0.06, sh[1] - Math.cos(a) * 0.29, -Math.sin(a) * 0.29];
-      const b = a + 0.22 + moving * 0.35;
+      const b = a + 0.22 + moving * 0.35 + Math.max(0, a) * 0.6;
       wrist = [elbow[0] + side * 0.015, elbow[1] - Math.cos(b) * 0.27, elbow[2] - Math.sin(b) * 0.27];
+    }
+    if (fear > 0.03) {                       // ভয়ে দুই হাত সামনে তুলে ধরা, হাত কাঁপে
+      const shake = Math.sin(clock * 31 + side * 2) * 0.014;
+      const up = [side * 0.23 + shake, 0.66, -0.31], bent = [side * 0.36, 0.37, -0.12];
+      for (let i = 0; i < 3; i++) { wrist[i] += (up[i] - wrist[i]) * fear; elbow[i] += (bent[i] - elbow[i]) * fear; }
+    }
+    if (o.annoy && side > 0) {               // হাত ঝাঁকিয়ে বকা দেওয়া
+      elbow = [0.44, 0.52, -0.14];
+      wrist = [0.38 + Math.sin(clock * 13) * 0.07, 0.78 + Math.sin(clock * 13) * 0.05, -0.30];
     }
     tube(B, sh, elbow, 0.115, shirt, TAPER);
     ball(B, sh[0], sh[1], sh[2], 0.14, 0.14, 0.14, shirt);
@@ -3185,8 +3329,8 @@ function drawHuman(M, shirtColor, swing, waving, o) {
     if (far < 16) tube(B, wrist, [hand[0] - side * 0.05, hand[1], hand[2] - 0.03], 0.028, skin);
   }
   // --- মাথা ও মুখ ---
-  const look = o.look !== undefined ? o.look : Math.sin(t * 0.6) * 0.28 * (1 - moving);
-  const H = place(B, 0, 0.80, 0, look, Math.sin(t * 0.9) * 0.03 + (o.nod || 0));
+  const look = o.look !== undefined ? o.look : fear > 0.1 || o.annoy ? 0 : Math.sin(t * 0.6) * 0.28 * (1 - moving);
+  const H = place(B, 0, 0.80, 0, look, Math.sin(t * 0.9) * 0.03 + (o.nod || 0) - fear * 0.10);
   ball(H, 0, 0.012, 0, 0.27, 0.32, 0.28, skin);
   ball(H, 0, -0.065, -0.02, 0.21, 0.16, 0.23, skin);
   ball(H, 0, 0.098, 0.022, 0.292, 0.20, 0.296, hair);
@@ -3196,25 +3340,31 @@ function drawHuman(M, shirtColor, swing, waving, o) {
     ball(H, 0, -0.02, 0.19, 0.16, 0.16, 0.13, hair);
   }
   if (kind === 3 && !o.man) ball(H, 0, 0.165, 0, 0.25, 0.11, 0.26, "#e9e6dc@11");
-  if (far > 42) return;
+  if (far > (fear > 0.3 ? 55 : 42)) return;
   const angry = o.mood === "angry";
   const blink = ((t % 3.6) < 0.13) ? 0.15 : 1;
+  const wide = 1 + fear * 1.25;              // ভয়ে চোখ বড় বড়
   for (const side of [-1, 1]) {
-    ball(H, side * 0.056, 0.025, -0.128, 0.052, 0.034 * blink, 0.03, "#f2eee8");
-    if (blink === 1) ball(H, side * 0.056 + Math.sin(t * 0.8) * 0.006, 0.025, -0.142, 0.024, 0.026, 0.014, "#241308");
-    box(H, side * 0.058, 0.030 + 0.019 * blink, -0.136, 0.064, 0.010, 0.012, skin);
-    tube(H, [side * 0.022, 0.068 - (angry ? 0.028 : 0), -0.142], [side * 0.095, 0.072 + (angry ? 0.012 : 0), -0.125], 0.017, hair, CLOW);
+    const ex = side * (0.056 + fear * 0.012);
+    draw(BLOW, H, ex, 0.025, -0.128 - fear * 0.022, 0.052 * wide, 0.034 * (fear > 0.1 ? 1 + fear * 2.1 : blink), 0.03 * wide, "#f7f4ee@13");
+    if (blink === 1 || fear > 0.1) draw(BLOW, H, ex + Math.sin(t * 0.8) * 0.006 * (1 - fear), 0.025, -0.142 - fear * 0.040, 0.024 * (1 + fear * 0.35), 0.026 * (1 + fear * 0.35), 0.014, "#1a0c05");
+    if (fear < 0.1) box(H, side * 0.058, 0.030 + 0.019 * blink, -0.136, 0.064, 0.010, 0.012, skin);
+    const lift = fear * 0.065;
+    tube(H, [side * 0.022, 0.068 + lift * 1.15 - (angry ? 0.028 : 0), -0.142 - fear * 0.012], [side * 0.095, 0.072 + lift + (angry ? 0.012 : 0), -0.125 - fear * 0.012], 0.017 + fear * 0.006, hair, CLOW);
     ball(H, side * 0.137, 0.0, 0.01, 0.035, 0.078, 0.052, skin);
   }
   tube(H, [0, 0.035, -0.135], [0, -0.035, -0.168], 0.034, skin, CLOW);
   ball(H, 0, -0.037, -0.155, 0.055, 0.038, 0.045, skin);
   const open = o.talk ? Math.max(0, Math.sin(clock * 13 + seed)) : (waving ? 0.3 + Math.max(0, Math.sin(clock * 6)) * 0.5 : 0);
-  if (open > 0.05) {
+  if (fear > 0.25) {                          // ভয়ে মুখ হাঁ হয়ে যায়
+    draw(BLOW, H, 0, -0.102, -0.148, 0.060 + fear * 0.015, 0.030 + fear * 0.085, 0.040, "#240907");
+    box(H, 0, -0.072, -0.170, 0.046, 0.012, 0.006, "#eee8da");
+  } else if (open > 0.05) {
     ball(H, 0, -0.085, -0.132, 0.07, 0.016 + 0.038 * open, 0.03, "#2a0e0c");
     box(H, 0, -0.085 + 0.010 * open, -0.148, 0.045, 0.008, 0.008, "#eee8da");
   }
-  ball(H, 0, -0.077 + open * 0.012, -0.138, 0.078, 0.013, 0.022, "#8a4a42@10");
-  ball(H, 0, -0.094 - open * 0.014, -0.135, 0.064, 0.016, 0.022, "#9a554b@10");
+  if (fear <= 0.25) ball(H, 0, -0.077 + open * 0.012, -0.138, 0.078, 0.013, 0.022, "#8a4a42@10");
+  if (fear <= 0.25) ball(H, 0, -0.094 - open * 0.014, -0.135, 0.064, 0.016, 0.022, "#9a554b@10");
   if (!woman && (seed >> 2) % 3 === 0) {       // দাড়ি-গোঁফ
     ball(H, 0, -0.118, -0.06, 0.17, 0.09, 0.16, hair);
     box(H, 0, -0.063, -0.150, 0.085, 0.016, 0.012, hair);
@@ -3692,11 +3842,11 @@ function segments(near, far, gap) {   // দুই মোড়ের মাঝ�
   }
   return list;
 }
-const WHITE = "#dcdcd4", ASPHALT = "#4b4e50@1";
+const WHITE = "#dcdcd4@16", ASPHALT = "#4b4e50@1";
 
 function drawCrossing(R, z) {
-  box(R, 0, -0.54, z, 64, 1.03, CROSS_HALF * 2, "#46494b@1");
-  box(R, 0, 0.006, z, 64, 0.035, CROSS_HALF * 2, ASPHALT);
+  box(R, 0, -0.54, z, 64, 1.03, CROSS_HALF * 2, "#46494b@17");
+  box(R, 0, 0.006, z, 64, 0.035, CROSS_HALF * 2, "#4b4e50@17");
   for (let x = -26; x <= 26; x += 2.3) for (const zz of [-25.5, 25.5])
     if (Math.abs(x) > 2) box(R, x, 0.032, z + zz, 1.15, 0.012, 3.2, WHITE);
   for (let zz = -22; zz <= 22; zz += 2.3) for (const xx of [-30.5, 30.5])
@@ -3754,19 +3904,28 @@ function drawStall(R, side, x, z, kind) {
 }
 
 // R = রাস্তার দিক, ps = এই রাস্তায় খেলোয়াড়ের অবস্থান, crossAt = পাশের রাস্তা হলে তার মোড়
-function drawStreet(R, ps, crossAt) {
+function drawStreet(R, ps, crossAt, near, far) {
   const isCross = crossAt !== null;
-  const near = ps - 200, far = ps + 230;
   const road = segments(near, far, CROSS_HALF);
   const walk = segments(near, far, isCross ? 40.5 : CROSS_HALF);
   for (const q of road) for (const side of [-1, 1]) {
     const z = ps - q.mid;
     box(R, side * 14.75, -0.56, z, 28.9, 1.05, q.len, "#3f4244@1");
     box(R, side * 14.75, -0.015, z, 28.55, 0.035, q.len, ASPHALT);
-    box(R, side * 1.22, 0.008, z, 0.14, 0.012, q.len, "#d8b32e");
+    box(R, side * 1.22, 0.008, z, 0.14, 0.012, q.len, "#d8b32e@16");
     box(R, side * 27.4, 0.008, z, 0.14, 0.012, q.len, WHITE);
   }
-  drawRoadDamage(R, ps, near, far, crossAt);
+  // ম্যানহোলের ঢাকনা আর ড্রেনের ঝাঁঝরি
+  aroundJunctions(near, far, 36, 29, (ss, k, dir) => {
+    for (const side of [-1, 1]) {
+      const x = side * [6.4, 16.2, 12.6][wrap(k + (side > 0 ? 1 : 0), 3)], z = ps - ss + side * 3;
+      cyl(R, x, 0.004, z, 1.35, 0.012, 1.35, "#2c2f31@8");
+      cyl(R, x, 0.007, z, 1.08, 0.012, 1.08, "#55524b@6");
+      for (let i = -2; i <= 2; i++) box(R, x, 0.015, z + i * 0.18, 0.80 - Math.abs(i) * 0.14, 0.006, 0.05, "#2b2d2e@6");
+      box(R, side * 28.35, 0.008, z + 6, 0.62, 0.012, 1.4, "#222527@8");
+      for (let i = -2; i <= 2; i++) box(R, side * 28.35, 0.018, z + 6 + i * 0.26, 0.55, 0.008, 0.07, "#6a6f72@6");
+    }
+  });
   // ফুটপাত আর কার্ব
   for (const q of walk) for (const side of [-1, 1]) {
     const z = ps - q.mid;
@@ -3832,7 +3991,6 @@ function drawStreet(R, ps, crossAt) {
       const z = ps - ss - dir * 9.5;
       if (k % 2 === 0) drawTree(R, side * 36.6, z, id);
       if (n % 3 === 1) drawStall(R, side, side * 33.3, ps - ss + dir * 3, n % 2);
-      if (n % 3 === 1 && Math.abs(ps - ss) < 80) drawHuman(place(R, side * 35.0, 0.07, ps - ss + dir * 3, side * Math.PI / 2), "#2f8f6d", 0, false, { man: true });
       if (n % 3 === 0) {                                 // আবর্জনার ব্যাগ আর বাক্স
         ball(R, side * 30.6, 0.34, z + 3.6, 0.72, 0.58, 0.80, "#1f2426@5");
         ball(R, side * 30.9, 0.24, z + 4.3, 0.50, 0.40, 0.55, "#2a5f8a@5");
@@ -3846,13 +4004,12 @@ function drawStreet(R, ps, crossAt) {
   });
   // রাস্তার বাতি
   aroundJunctions(near, far, 40, 32, ss => {
-    const z = ps - ss, on = dayInfo().dark > 0.3;
+    const z = ps - ss;
     for (const side of [-1, 1]) {
       tube(R, [side * 38.6, 0, z], [side * 38.6, 8.6, z], 0.24, "#5d686d@6", TAPER);
       tube(R, [side * 38.6, 8.4, z], [side * 36.0, 9.55, z], 0.13, "#5d686d@6");
       tube(R, [side * 36.0, 9.55, z], [side * 31.4, 9.60, z], 0.11, "#5d686d@6");
       soft(R, side * 31.0, 9.56, z, 1.1, 0.24, 0.46, "#4b555a@5");
-      ball(R, side * 31.0, 9.43, z, 0.70, 0.18, 0.34, on ? "#ffe3a0@13" : "#cfd6d6@4");
     }
   });
   // বিদ্যুতের খুঁটি, ট্রান্সফরমার আর ঝুলে থাকা তারের জট
@@ -3899,29 +4056,76 @@ function drawStreet(R, ps, crossAt) {
       }
     }
   }
-  // চার রাস্তার মোড়
+}
+
+// মোড়ের স্থির অংশ (কোণার ফুটপাত আর খুঁটি)
+function drawJunctionStatic(R, z, isCross) {
+  drawCrossing(R, z);
+  if (isCross) return;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    box(R, sx * 34.6, 0.14, z + sz * 33.5, 6.5, 0.28, 7.5, "#b08a78@7");
+    for (let i = 0; i < 4; i++) cyl(R, sx * 31.9, 0.55, z + sz * (30.6 + i * 1.6), 0.26, 0.85, 0.26, i % 2 ? "#e3bc34@5" : "#1d1f21@5");
+  }
+}
+// প্রতি ফ্রেমে যেগুলো বদলায়: সিগন্যাল, পুলিশ, বাতি, দোকানদার, রাস্তার ক্ষত
+function drawStreetDynamic(R, ps, crossAt) {
+  const isCross = crossAt !== null;
+  const near = ps - 120, far = ps + 190;
+  drawRoadDamage(R, ps, near, far, crossAt);
+  const on = dayInfo().dark > 0.3;
+  aroundJunctions(near, far, 40, 32, ss => {
+    for (const side of [-1, 1]) ball(R, side * 31.0, 9.43, ps - ss, 0.70, 0.18, 0.34, on ? "#ffe3a0@13" : "#cfd6d6@4");
+  });
+  aroundJunctions(ps - 60, ps + 60, isCross ? 69 : 48, 20, (ss, k0, dir) => {
+    const k = isCross ? k0 + 1 : k0;
+    for (const side of [-1, 1]) {
+      const n = k * 2 + (side * dir > 0 ? 1 : 0);
+      if (n % 3 === 1) drawHuman(place(R, side * 35.0, 0.07, ps - ss + dir * 3, side * Math.PI / 2), "#2f8f6d", 0, false, { man: true });
+    }
+  });
   for (let n = junctionIndex(near); junctionCenter(n) < far; n++) {
     const j = junctionCenter(n), z = ps - j;
-    if (isCross && j !== crossAt) { drawCrossing(R, z); continue; }
-    if (!isCross) {
-      drawCrossing(R, z);
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-        box(R, sx * 34.6, 0.14, z + sz * 33.5, 6.5, 0.28, 7.5, "#b08a78@7");
-        for (let i = 0; i < 4; i++) cyl(R, sx * 31.9, 0.55, z + sz * (30.6 + i * 1.6), 0.26, 0.85, 0.26, i % 2 ? "#e3bc34@5" : "#1d1f21@5");
-      }
-    }
+    if (j < near || (isCross && j === crossAt)) continue;
     for (const a of [1, -1]) {
       drawSignal(R, z, a, isCross ? crossSignalFor(j) : signalFor(j));
       tube(R, [a * 31, 0, z - a * 34.5], [a * 31, 4.4, z - a * 34.5], 0.14, "#8f999c@6");
       box(R, a * 31, 4.9, z - a * 34.5, 5.2, 1.35, 0.12, "#ffffff@45");
       if (!isCross && n % 2 === 0) {
-        const cop = place(R, -a * 26.5, 0, z + a * 30, -a * Math.PI / 2);
-        drawOfficer(cop, Math.sin(clock * 2.6) * 0.06, true, {});
+        drawOfficer(place(R, -a * 26.5, 0, z + a * 30, -a * Math.PI / 2), Math.sin(clock * 2.6) * 0.06, true, {});
         box(R, -a * 33.8, 1.45, z + a * 34, 2.2, 2.9, 2.2, "#dfe6ea@2");
         box(R, -a * 33.8, 3.0, z + a * 34, 2.8, 0.22, 2.8, "#16365c@5");
         box(R, -a * 33.8, 2.35, z + a * 34 - a * 1.13, 1.9, 0.6, 0.05, "#ffffff@46");
       }
     }
+  }
+}
+
+// ===== স্থির শহরের টুকরো: ১৯০ মিটারের রাস্তা বারবার একই, তাই একবারই বানানো হয় =====
+const CHUNK = JUNCTION_SPACING / 4;
+const tileCache = {};
+function chunkGeometry(kind, c, detail) {
+  const key = kind + c + detail;
+  if (tileCache[key]) return tileCache[key];
+  const j = junctionCenter(0), near = j - JUNCTION_SPACING / 2 + CHUNK * c, far = near + CHUNK;
+  const cross = kind !== "main";
+  return (tileCache[key] = bakeGeometry(detail ? 28 : 105, () => {
+    const I = identity();
+    drawStreet(I, j, cross ? j : null, near, far);
+    if (j >= near && j < far && kind !== "side") drawJunctionStatic(I, 0, cross);
+  }));
+}
+let tileList = [];
+// m = টুকরোর অবস্থান; ক্যামেরার পেছনে বা অনেক দূরের অংশ বাদ
+function addTile(m, kind) {
+  for (let c = 0; c < 4; c++) {
+    const dz = JUNCTION_SPACING / 2 - CHUNK * (c + 0.5);
+    const x = m[12] + m[8] * dz, z = m[14] + m[10] * dz;
+    const ex = Math.abs(m[0]) * 74 + Math.abs(m[8]) * CHUNK / 2, ez = Math.abs(m[2]) * 74 + Math.abs(m[10]) * CHUNK / 2;
+    const f = (x - cam.x) * cam.fx + (z - cam.z) * cam.fz, reach = ex * Math.abs(cam.fx) + ez * Math.abs(cam.fz);
+    if (f + reach < -4 || f - reach > 235) continue;
+    const dist = Math.hypot(Math.max(0, Math.abs(x - cam.x) - ex), Math.max(0, Math.abs(z - cam.z) - ez));
+    if (dist > 235) continue;
+    tileList.push({ m: m.slice(), kind, c, detail: dist < 30 ? 1 : 0, dist: Math.max(0, f) + dist * 0.01 });
   }
 }
 
@@ -3945,19 +4149,22 @@ function drawPoliceRunner(M, phase, grabbing) {
 
 function drawWorld() {
   const I = identity();
-  box(I, 0, -0.72, 0, 520, 1.15, 520, "#817a64@14");
-  drawStreet(I, P.s, null);
+  tileList = [];
+  for (let n = junctionIndex(P.s - 190); junctionCenter(n) < P.s + 300; n++) addTile(place(I, 0, 0, P.s - junctionCenter(n)), "main");
+  drawStreetDynamic(I, P.s, null);
   for (let n = junctionIndex(P.s - 95); junctionCenter(n) < P.s + 220; n++) {
     const j = junctionCenter(n);
     if (j < P.s - 95) continue;
-    const R = place(I, P.x, 0, P.s - j, -Math.PI / 2), ps = P.x + j;
-    drawStreet(R, ps, j);
+    const R = place(I, P.x, 0, P.s - j, -Math.PI/2), ps = P.x + j;
+    for (let k = junctionIndex(ps - 240); junctionCenter(k) < ps + 300; k++)
+      addTile(place(R, 0, 0, ps - junctionCenter(k)), junctionCenter(k) === j ? "side" : "far");
+    drawStreetDynamic(R, ps, j);
     const side = sideLife[n];
     if (!side) continue;
     for (const c of side.cars) if (Math.abs(c.s - ps) < 190)
       drawVehicle(place(R, c.x, 0, ps - c.s, c.direction < 0 ? Math.PI : 0), c);
-    for (const m of side.people) if (Math.abs(m.s - ps) < 110)
-      drawHuman(place(R, m.x, 0.12, ps - m.s, m.walk < 0 ? Math.PI : 0), m.shirt, Math.sin(clock * 7 + m.phase), false, { phaseDir: 1 });
+    for (const m of side.people) if (Math.abs(m.s - ps) < 100)
+      drawHuman(place(R, m.x, 0.12, ps - m.s, m.walk < 0 ? Math.PI : 0), m.shirt, 0, false, { phase: (clock * 5.2 + m.phase), amp: m.walk ? 0.9 : 0 });
   }
   // মাথার ওপরের ফ্লাইওভার
   const flyoverAt = ss => { const q = ((ss % 1100) + 1100) % 1100; return q > 300 && q < 790; };
@@ -3986,7 +4193,7 @@ let cameraMode = 0; // 0 = rear, 1 = front-facing exterior, 2 = driver eye
 let targetFps = 60;
 let lastRenderTime = 0;
 // ফোন ধীর হলে নিজে থেকেই হালকা হয় (ছায়া ও রেজল্যুশন কমায়), যাতে আটকে না যায়
-let gfxLevel = 2, gfxSlow = 0, gfxLast = 0, gfxAverage = 16;
+let gfxLevel = 3, gfxSlow = 0, gfxLast = 0, gfxAverage = 16;
 let odometer = 0, odoClock = 0;
 function refreshCameraButton() {
   const labels = ["পেছন", "সামনে", "চোখ"];
@@ -3995,15 +4202,19 @@ function refreshCameraButton() {
   button.innerHTML = icons[cameraMode] + "<small>" + labels[cameraMode] + "</small>";
   button.title = cameraMode === 0 ? "পেছন থেকে CNG দেখা" : cameraMode === 1 ? "সামনে থেকে CNG দেখা" : "চালকের চোখের ভিউ";
 }
+let gfxFast = 0, gfxRaised = 0;
 function watchSpeed() {
   const now = performance.now(), gap = now - gfxLast;
   gfxLast = now;
   if (gap > 400 || state !== "playing") return;
-  gfxAverage += (gap - gfxAverage) * 0.05;
-  const limit = targetFps === 30 ? 45 : 30;
+  gfxAverage += (gap - gfxAverage) * 0.08;
+  const limit = targetFps === 30 ? 40 : 23, good = targetFps === 30 ? 35 : 18;
   gfxSlow = gfxAverage > limit ? gfxSlow + gap : 0;
-  if (gfxSlow > 2500 && gfxLevel > 0) { gfxLevel--; gfxSlow = 0; gfxAverage = 16; }
+  gfxFast = gfxAverage < good ? gfxFast + gap : 0;
+  if (gfxSlow > 1200 && gfxLevel > 0) { gfxLevel--; gfxSlow = 0; gfxAverage = 16; }
+  else if (gfxFast > 12000 && gfxLevel < 3 && gfxRaised < 2) { gfxLevel++; gfxRaised++; gfxFast = 0; }
 }
+const identityTile = identity();
 const dot3 = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
 const cross3 = (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
 const norm3 = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
@@ -4039,6 +4250,7 @@ function drawSky(view, tanH, tanV, day, sunDir) {
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
   const u = SKY.u;
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, noiseTexture); gl.uniform1i(u.noiseTex, 2);
   gl.uniform3f(u.right, view[0], view[4], view[8]);
   gl.uniform3f(u.upv, view[1], view[5], view[9]);
   gl.uniform3f(u.fwd, -view[2], -view[6], -view[10]);
@@ -4121,34 +4333,66 @@ function pinMarker(I, x, y, z, color) {
   ball(I, x, y + bob, z, 0.18, 0.18, 0.54, "#ffffff@13");
 }
 
+let animClock = 0;
+// হাঁটার ছন্দ, ভয় পাওয়া আর পরে রেগে যাওয়া (শুধু দেখার জন্য, ধাক্কার হিসাব বদলায় না)
+function feel(m, dt) {
+  const moved = Number.isFinite(m.lastX) ? Math.hypot(m.x - m.lastX, m.s - m.lastS) : 0;
+  m.lastX = m.x; m.lastS = m.s;
+  if (moved < 1) m.gait = (m.gait || m.phase) + moved * 4.4;
+  m.pace = (m.pace || 0) + (((moved > 0.002 && moved < 1) ? 1 : 0) - (m.pace || 0)) * Math.min(1, dt * 8);
+  let threat = false;
+  if (state === "playing" && !m.hit && Math.abs(P.v) > (m.passenger ? 7 : 2.5)) {
+    const rel = localDelta(m.x, m.s), ahead = rel.forward * Math.sign(P.v);
+    threat = ahead > -0.5 && ahead < 6 + Math.abs(P.v) * 0.55 && Math.abs(rel.side) < 2.4 + Math.max(0, ahead) * 0.12;
+  }
+  const old = m.fear || 0;
+  m.fear = old + ((threat ? 1 : 0) - old) * Math.min(1, dt * (threat ? 11 : 1.6));
+  if (threat) m.wasScared = m.fear > 0.6;
+  else if (m.wasScared && m.fear < 0.45) { m.wasScared = false; m.annoy = 2.6; }
+  m.annoy = Math.max(0, (m.annoy || 0) - dt);
+}
 function drawPeople(I) {
+  const dt = clamp(clock - animClock, 0, 0.05);
+  animClock = clock;
   for (const m of people) {
     const d = m.s - P.s;
     if (Math.abs(d) > 120) continue;
+    feel(m, dt);
     let y = 0, roll = 0;
     if (m.hit) {
       const t = Math.min(m.hit / 0.55, 1);
       y = Math.sin(t * Math.PI) * 0.48;
       roll = m.hit < 0.8 ? Math.sin(t * Math.PI) * 0.95 : 0;
     }
+    const toCng = (x, s) => Math.atan2(-(P.x - x), P.s - s);
     let facing = Number.isFinite(m.facing) ? m.facing : (m.hit ? 0 : m.cross ? -Math.sign(m.cross) * Math.PI / 2 : m.walk < 0 ? Math.PI : 0);
-    if (m.passenger) facing = Math.atan2(-(P.x - m.x), -(P.s - m.s) * -1);
+    if (m.passenger) facing = toCng(m.x, m.s);
     const boarding = activeAction && activeAction.type === "passenger" && activeAction.target === m;
     const t = boarding ? clamp(activeAction.elapsed / activeAction.duration, 0, 1) : 0;
     const e = t * t * (3 - 2 * t);
-    const x = boarding ? m.x + (P.x - m.x) * e * 0.80 : m.x;
+    let x = boarding ? m.x + (P.x - m.x) * e * 0.80 : m.x;
     const s = boarding ? m.s + (P.s - m.s) * e * 0.80 : m.s;
-    if (boarding) facing = Math.atan2(-(P.x - x), P.s - s);
+    if (boarding) facing = toCng(x, s);
+    const fear = boarding ? 0 : m.fear || 0, annoyed = !boarding && !m.hit && m.annoy > 0 && fear < 0.4;
+    if (fear > 0.02 || annoyed) {
+      let turn = toCng(x, s) - facing;
+      turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+      facing += turn * (annoyed ? 1 : fear);
+      x += (x >= P.x ? 1 : -1) * fear * 0.35;               // পিছিয়ে সরে যায়
+      y += Math.sin(clamp(fear, 0, 1) * Math.PI) * 0.12;      // চমকে লাফ
+    }
     const ground = Math.abs(x) > ROAD_EDGE + 1.5 ? 0.07 : Math.abs(x) < 0.85 ? 0.40 : 0;
     const M = place(I, x, y + ground, -(s - P.s), facing, 0, roll);
-    const walking = m.walk || m.cross || boarding;
-    const swing = walking ? Math.sin(clock * (boarding ? 10 : 6.5) + m.phase) * (boarding ? 0.8 : 0.9) : 0;
-    drawHuman(M, m.shirt, swing, !boarding && (m.passenger || m.hit > 0.9), { phaseDir: 1, mood: m.hit ? "angry" : "", talk: m.hit > 0.9, lean: boarding && t > 0.75 ? 0.35 : 0 });
+    const amp = boarding ? 0.8 : (m.pace || 0) * (1 - fear) * (Math.abs(m.cross) ? 1.15 : 0.95);
+    drawHuman(M, m.shirt, 0, !boarding && fear < 0.25 && !annoyed && (m.passenger || m.hit > 0.9), {
+      phase: boarding ? clock * 9 : m.gait, amp, fear, annoy: annoyed,
+      mood: m.hit || annoyed ? "angry" : "", talk: m.hit > 0.9 || annoyed, lean: boarding && t > 0.75 ? 0.35 : 0
+    });
     if (m.passenger) {
       bayOutline(I, m.x, -(m.s - P.s), 5.4, 8.8, "#f2b134@13");
       if (!boarding) {
         pinMarker(I, m.x, 3.35, -(m.s - P.s), "#f08a1d");
-        soft(I, m.x + 0.55, 0.26, -(m.s - P.s) + 0.25, 0.34, 0.46, 0.55, "#5b3a2a@11");   // ব্যাগ
+        soft(I, m.x + 0.55, 0.26, -(m.s - P.s) + 0.25, 0.34, 0.46, 0.55, "#5b3a2a@11");
       }
     }
   }
@@ -4212,9 +4456,8 @@ function drawActors(I) {
     if (Math.hypot(c.x - P.x, d) > 42) continue;
     const running = c.delay <= 0;
     const facing = Math.atan2(-(P.x - c.x), P.s - c.s);
-    const swing = running ? Math.sin(clock * 13 + c.phase) * 1.15 : Math.sin(clock * 4 + c.phase) * 0.15;
     const M = place(I, c.x, Math.abs(c.x) > ROAD_EDGE + 1.5 ? 0.07 : 0, -d, facing);
-    drawHuman(M, c.shirt, swing, state === "caught" || !running, { mood: "angry", talk: true, lean: running ? 0.22 : 0, phaseDir: 1 });
+    drawHuman(M, c.shirt, 0, state === "caught" || !running, { mood: "angry", talk: true, lean: running ? 0.24 : 0, phase: clock * 11 + c.phase, amp: running ? 1.35 : 0 });
   }
   if (P.robber) {
     const r = P.robber;
@@ -4239,10 +4482,23 @@ function drawActors(I) {
   for (const k of sparks) ball(I, k.x, k.y, P.s - k.s, 0.14, 0.14, 0.14, k.color.slice(0, 7) + "@13");
 }
 
+function clearGround() {
+  const blendQueued = glassShapes.map(q => q.n);     // কাচ পরে আঁকা হবে
+  for (const q of allShapes) q.n = 0;
+  cam = null;
+  box(identity(), 0, -0.72, 0, 520, 1.15, 520, "#817a64@14");
+  flushShapes(allShapes);
+  glassShapes.forEach((q, i) => q.n = blendQueued[i]);
+}
+function warmTiles() {
+  for (const kind of ["main", "side", "far"]) for (let c = 0; c < 4; c++) for (const detail of [0, 1]) chunkGeometry(kind, c, detail);
+}
 function drawScene() {
   watchSpeed();
+  matrixUsed = 0;
   const device = Math.min(window.devicePixelRatio || 1, 2);
-  const ratio = Math.min(device, gfxLevel === 2 ? 1.5 : gfxLevel === 1 ? 1.25 : 1) * renderScale;
+  const cap = [0.85, 1.05, 1.25, 1.5][gfxLevel];
+  const ratio = Math.min(device, cap, Math.sqrt(1500000 / (window.innerWidth * window.innerHeight))) * renderScale;
   const w = Math.round(window.innerWidth * ratio), h = Math.round(window.innerHeight * ratio);
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   const day = dayInfo(), aspect = w / h;
@@ -4280,7 +4536,7 @@ function drawScene() {
   const tanH = tanV * aspect;
   const view = lookMatrix(eye, fwd, up);
   const flat = norm3([fwd[0], 0, fwd[2]]);
-  const shadows = shadowSupported && gfxLevel === 2 && sunDir[1] > 0.05 && day.dark < 0.8;
+  const shadows = shadowSupported && gfxLevel >= 2 && sunDir[1] > 0.05 && day.dark < 0.8;
 
   drawCount = 0;
   cam = { x: eye[0], z: eye[2], fx: flat[0], fz: flat[2], tan: tanH, back: shadows ? 9 : 0 };
@@ -4301,6 +4557,11 @@ function drawScene() {
     box(I, P.x + Math.cos(clock * 7 + i * 1.57), P.y + P.airY + 3.2, Math.sin(clock * 7 + i * 1.57), 0.25, 0.25, 0.25, "#ffea00@13", 0.8, 0.8);
   cam = null;
 
+  // স্থির টুকরোগুলো (প্রথমবার বানানো হয়), কাছেরটা আগে আঁকা হবে
+  tileList.sort((a, b) => a.dist - b.dist);
+  // চলমান জিনিসের ডেটা বানানোর আগে সরিয়ে রাখা
+  if (tileList.some(t => !tileCache[t.kind + t.c + t.detail])) { warmTiles(); drawScene(); return; }
+  for (const t of tileList) t.geo = tileCache[t.kind + t.c + t.detail];
   // ১) ছায়ার মানচিত্র
   let lightView = identity();
   if (shadows) {
@@ -4313,17 +4574,23 @@ function drawScene() {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(DEPTH.p);
     gl.uniformMatrix4fv(DEPTH.u.lightView, false, lightView);
+    gl.uniformMatrix4fv(DEPTH.u.tile, false, identityTile);
     flushShapes(allShapes);
+    for (const t of tileList) if (t.dist < 48) {
+      gl.uniformMatrix4fv(DEPTH.u.tile, false, t.m);
+      flushStatic(t.geo.solid);
+    }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
   // ২) আকাশ, তারপর শহর
   gl.viewport(0, 0, w, h);
   gl.clear(gl.DEPTH_BUFFER_BIT);
-  drawSky(view, tanH, tanV, day, sunDir);
   gl.useProgram(MAIN.p);
   const u = MAIN.u;
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTexture); gl.uniform1i(u.atlas, 0);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shadowTexture); gl.uniform1i(u.shadowMap, 1);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, noiseTexture); gl.uniform1i(u.noiseTex, 2);
+  gl.uniformMatrix4fv(u.tile, false, identityTile);
   gl.uniformMatrix4fv(u.view, false, multiply(perspective(tanV, aspect, near, 360), view));
   gl.uniformMatrix4fv(u.lightView, false, lightView);
   gl.uniform3fv(u.camPos, eye); gl.uniform3fv(u.sunDir, sunDir);
@@ -4335,13 +4602,30 @@ function drawScene() {
   gl.uniform2f(u.lampDir, fx, fz);
   gl.uniform1f(u.lampOn, headlightsOn && lightCharge > 0 ? 1 : 0);
   gl.uniform3fv(u.lamps, nearLamps());
-  flushShapes(allShapes);
+  flushShapes(allShapes);                           // আগে কাছের চলমান জিনিস
+  gl.uniform1f(u.scroll, 0);
+  for (const t of tileList) { gl.uniformMatrix4fv(u.tile, false, t.m); flushStatic(t.geo.solid); }
+  gl.uniform1f(u.scroll, P.s % 4000);
+  gl.uniformMatrix4fv(u.tile, false, identityTile);
+  clearGround();
+  // আকাশ শেষে: শুধু ফাঁকা জায়গাটুকুই আঁকা হয়
+  gl.depthFunc(gl.LEQUAL);
+  drawSky(view, tanH, tanV, day, sunDir);
+  gl.depthFunc(gl.LESS);
+  gl.useProgram(MAIN.p);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.depthMask(false);
+  for (const t of tileList) if (t.geo.glass.length) { gl.uniformMatrix4fv(u.tile, false, t.m); flushStatic(t.geo.glass); }
+  gl.depthMask(true);
+  gl.uniformMatrix4fv(u.tile, false, identityTile);
   drawGlassPass();
   // ৩) চালকের চোখে: হ্যান্ডেল, হাত, কাচ আলাদা স্তরে, যাতে কেটে না যায়
   if (eyeView) {
     gl.clear(gl.DEPTH_BUFFER_BIT);
     clearDrawBatches();
-    drawDriverCockpit(M);
+    matrixUsed = 0;
+    drawDriverCockpit(cngMatrix());
     gl.uniformMatrix4fv(u.view, false, multiply(perspective(tanV, aspect, 0.05, 30), view));
     flushShapes(allShapes);
     drawGlassPass();
@@ -4723,13 +5007,15 @@ function step(dt) {
     const throttle = running && (keys.go || keys.boost) ? 1 : 0;
     const rpmTone = 43 + speed * 2.45 + throttle * 13;
     master.gain.setTargetAtTime(running ? 1 : 0, audio.currentTime, 0.08);
-    // Low putter at idle, rising smoothly with speed and throttle.
-    engine.frequency.setTargetAtTime(rpmTone, audio.currentTime, 0.075);
-    engineGain.gain.setTargetAtTime(running ? 0.010 + Math.min(speed / 38, 1) * 0.020 + throttle * 0.006 : 0, audio.currentTime, 0.09);
-    engineHarmonic.frequency.setTargetAtTime(rpmTone * 2.02, audio.currentTime, 0.09);
-    engineHarmonicGain.gain.setTargetAtTime(running ? 0.0025 + Math.min(speed / 38, 1) * 0.0035 : 0, audio.currentTime, 0.10);
-    engineNoiseFilter.frequency.setTargetAtTime(380 + speed * 13 + throttle * 110, audio.currentTime, 0.12);
-    engineNoiseGain.gain.setTargetAtTime(running ? 0.0014 + Math.min(speed / 38, 1) * 0.0020 + throttle * 0.0012 : 0, audio.currentTime, 0.12);
+    // পুরনো গুনগুন বন্ধ; গতি আর চালান বাটন অনুযায়ী CNG-র আওয়াজ
+    engineGain.gain.setTargetAtTime(0, audio.currentTime, 0.05);
+    engineHarmonicGain.gain.setTargetAtTime(0, audio.currentTime, 0.05);
+    engineNoiseGain.gain.setTargetAtTime(0, audio.currentTime, 0.05);
+    if (cngSource) {
+      const fast = Math.min(speed / 30, 1);
+      cngSource.playbackRate.setTargetAtTime(0.85 + fast * 1.55 + throttle * 0.22, audio.currentTime, 0.18);
+      cngGain.gain.setTargetAtTime(running ? 0.26 + fast * 0.12 + throttle * 0.14 : 0, audio.currentTime, 0.08);
+    }
   }
   multiplayerSyncStep(dt);
 }
@@ -4750,9 +5036,9 @@ function loop(time) {
   }
 
   const frameInterval = 1000 / targetFps;
-  const renderDue = !lastRenderTime || time - lastRenderTime >= frameInterval - 1;
+  const renderDue = !lastRenderTime || time - lastRenderTime >= frameInterval - 4;
   if (renderDue) {
-    lastRenderTime = time;
+    lastRenderTime = !lastRenderTime || time - lastRenderTime > frameInterval * 2 ? time : lastRenderTime + frameInterval;
     try { drawScene(); }
     catch (error) { console.error("Dhaka CNG Run render loop:", error); }
   }
@@ -4782,20 +5068,33 @@ function loop(time) {
   const canvasMap = document.querySelector("canvas#map") || document.querySelector("#map canvas") || document.querySelector("#map");
   if (canvasMap && canvasMap.getContext) { canvasMap.width = 360; canvasMap.height = 360; }
 })();
-// মেনু গোছানো: লম্বা নির্দেশনা ভাঁজ করা, PLAY বাটন সাথে সাথে চোখে পড়ে
-(function tidyMenu() {
-  const screen = document.querySelector("#startScreen");
-  const texts = [...screen.querySelectorAll(":scope > p")];
+// "কীভাবে খেলবে" আলাদা পাতা, উপরে-নিচে মেনুতে ফেরার বাটন
+(function helpPage() {
+  const start = document.querySelector("#startScreen");
+  const texts = [...start.querySelectorAll(":scope > p")];
   if (!texts.length) return;
   const developer = texts.pop();
-  const help = document.createElement("details");
-  help.id = "howTo";
-  const title = document.createElement("summary");
-  title.textContent = "❔ কীভাবে খেলবে";
-  help.appendChild(title);
-  texts.forEach(p => help.appendChild(p));
-  screen.appendChild(help);
-  screen.appendChild(developer);
+  const page = document.createElement("div");
+  page.id = "helpScreen"; page.className = "screen"; page.hidden = true;
+  const panel = document.createElement("div");
+  panel.className = "help-panel";
+  const make = (tag, text, cls, parent) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; parent.appendChild(e); return e; };
+  const head = make("div", "", "help-head", panel);
+  const back1 = make("button", "← মেনু", "ui-btn primary", head);
+  make("strong", "❔ কীভাবে খেলবে", "", head);
+  const body = make("div", "", "help-body", panel);
+  texts.forEach(p => body.appendChild(p));
+  const back2 = make("button", "⌂ মেনুতে ফিরে যাও", "ui-btn primary", body);
+  page.appendChild(panel);
+  document.body.appendChild(page);
+  const open = make("button", "❔ কীভাবে খেলবে", "ui-btn home-help", start);
+  open.type = "button";
+  start.appendChild(developer);
+  const show = on => { page.hidden = !on; start.hidden = on; body.scrollTop = 0; };
+  open.addEventListener("click", () => show(true));
+  back1.addEventListener("click", () => show(false));
+  back2.addEventListener("click", () => show(false));
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !page.hidden) show(false); });
 })();
 reset();
 drawHud();
