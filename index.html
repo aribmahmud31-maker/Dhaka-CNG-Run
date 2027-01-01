@@ -541,6 +541,9 @@ html body #helpScreen { z-index:19; padding:10px; }
   html body #startScreen .home-help { min-height:34px; }
   html body #startScreen p { margin-top:1px; margin-bottom:1px; }
 }
+#newYear { position:fixed; left:50%; top:11.5%; transform:translateX(-50%); z-index:6; pointer-events:none; white-space:nowrap; padding:4px 16px; border-radius:20px; background:rgba(20,8,40,.55); color:#ffe27a; font-weight:700; font-size:clamp(13px,2.4vw,20px); text-shadow:0 0 10px #ff9a2e; opacity:0; transition:opacity .5s; }
+#newYear.show { opacity:1; }
+body.menu-open #newYear { display:none; }
 </style>
 </head>
 <body>
@@ -834,6 +837,16 @@ const MAIN = compile(`
     f = f * f * (3.0 - 2.0 * f);
     return texture2D(noiseTex, (i + f + 0.5) / 256.0).r;
   }
+  // ভাঙা রাস্তা: ধনাত্মক মানে পিচ উঠে গেছে
+  float broken(vec2 p) {
+    return noise(p * vec2(0.23, 0.15)) * 0.62 + noise(p * 0.55 + 19.0) * 0.27 + noise(p * 1.7 + 5.0) * 0.11 + (noise(p * 5.5 + 9.0) - 0.5) * 0.05 - 0.555;
+  }
+  vec3 gravel(vec2 p, float detail) {                 // খোয়া আর ধুলা
+    vec3 c = mix(vec3(0.41, 0.36, 0.29), vec3(0.63, 0.59, 0.51), noise(p * 0.8 + 3.0) * 0.65 + noise(p * 2.7) * 0.35);
+    c *= 1.0 - smoothstep(0.62, 0.86, noise(p * 3.6 + 23.0)) * 0.32 * detail;      // ছোট ছোট খানাখন্দ
+    float stones = noise(p * 6.5 + 11.0) - 0.5, grit = noise(p * 19.0) - 0.5;
+    return c * (1.0 + (stones * 0.55 + grit * 0.28) * detail);
+  }
   float unpackDepth(vec4 c) { return dot(c, vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 1.0 / 16581375.0)); }
   float shadowAt(vec2 uv, float z) { return step(z - 0.0012, unpackDepth(texture2D(shadowMap, uv))); }
   float sunShadow() {
@@ -849,6 +862,7 @@ const MAIN = compile(`
   vec3 skyColor(vec3 d) { return mix(fogColor, zenith, clamp(d.y * 1.8, 0.0, 1.0)); }
 
   void main() {
+    if (vMat > 22.5 && vMat < 23.5) { gl_FragColor = vec4(vColor * 1.15, 1.0); return; }   // আতশবাজি
     int mat = int(vMat + 0.5);
     vec3 N = normalize(vNormal);
     vec3 V = normalize(camPos - vWorld);
@@ -881,10 +895,27 @@ const MAIN = compile(`
         base = mix(base, vec3(0.50, 0.44, 0.35), clamp(dust * 0.75, 0.0, 0.6));                    // ধারের ধুলা
         base *= 1.0 - step(abs(fract(g.y / 23.7) - 0.5), 0.0035) * 0.30 * detail;                  // পিচের জোড়া
       }
+      float hole = broken(g);
+      base = mix(base, vec3(0.47, 0.42, 0.33), smoothstep(-0.16, 0.0, hole) * noise(g * 1.3 + 51.0) * 0.55);   // চারপাশে ছড়ানো ধুলা
+      if (hole > -0.05) {
+        float inside = smoothstep(0.0, 0.012, hole);
+        base = mix(base, vec3(0.15, 0.13, 0.11), smoothstep(-0.05, 0.0, hole) * (1.0 - inside) * 0.75);   // ভাঙা কিনারা
+        vec3 bed = gravel(g, detail);
+        bed *= 1.0 - (1.0 - smoothstep(0.0, 0.035, broken(g - vec2(0.24, 0.32)))) * 0.40;                 // গর্তের ছায়া
+        base = mix(base, bed, inside);
+        spec *= 1.0 - inside;
+        if (hole > 0.10 && noise(g * 0.09 + 77.0) > 0.60) {                                              // কাদা পানি
+          float water = smoothstep(0.10, 0.125, hole);
+          base = mix(base, vec3(0.25, 0.20, 0.14), water);
+          spec = mix(spec, 0.8, water); gloss = 90.0; reflectivity = water * 0.34;
+        }
+      }
     } else if (mat == 16) {               // ক্ষয়ে যাওয়া রাস্তার রং
       float worn = smoothstep(0.50, 0.80, noise(g * 3.3)) * 0.60 + noise(g * 0.45) * 0.18;
       base = mix(base, vec3(0.29, 0.30, 0.31), worn) * (0.94 + noise(g * 15.0) * 0.12);
       spec = 0.07;
+      float gone = smoothstep(-0.015, 0.005, broken(g));     // ভাঙা জায়গায় রং নেই
+      if (gone > 0.0) { base = mix(base, gravel(g, detail), gone); spec *= 1.0 - gone; }
     } else if (mat == 2 || mat == 8) {    // প্লাস্টার আর কংক্রিট
       float a = noise(vec2(g.x + g.y, vWorld.y) * 0.7), b = noise(vec2(g.x + g.y, vWorld.y) * 6.0);
       float streak = noise(vec2((g.x + g.y) * 2.3, vWorld.y * 0.18));
@@ -1019,8 +1050,8 @@ const MAIN = compile(`
     // ছবির মতো রং: উজ্জ্বল অংশ নরম করা আর হালকা কনট্রাস্ট
     color = mix(color, 1.0 - 0.30 * exp(-(color - 0.70) / 0.30), step(vec3(0.70), color));
     color = mix(vec3(dot(color, vec3(0.299, 0.587, 0.114))), color, 0.94);
-    float fog = 1.0 - exp(-max(dist - 30.0, 0.0) / 175.0);
-    fog = max(fog, smoothstep(170.0, 265.0, dist));
+    float fog = 1.0 - exp(-max(dist - 40.0, 0.0) / 340.0);
+    fog = max(fog, smoothstep(330.0, 450.0, dist));
     color = mix(color, fogColor, fog * (1.0 - emit * 0.5));
     if (mat == 20) color += skyAmb * 0.08;
     gl_FragColor = vec4(color, alpha);
@@ -1347,7 +1378,9 @@ const leaf = (p, x, y, z, w, h, d, c) => draw(LEAF, p, x, y, z, w, h, d, c);
 const glass = (p, x, y, z, w, h, d, rx, rz) => draw(glassCube, p, x, y, z, w, h, d, "#9fc4cc@20", rx, rz);
 const blob = (p, w, d, y) => draw(blobCube, p, 0, y || 0.03, 0, w, 0.01, d, "#000000@21");
 // ঘুরতে থাকা চাকা: টায়ার, রিম আর স্পোক
+let wheelSkip = 0;
 const wheel = (p, x, y, z, size, width, spin, thin) => {
+  if (wheelSkip > 0) { wheelSkip--; return; }
   const out = x < 0 ? -1 : 1;
   const M = place(p, x, y, z, 0, spin || 0);
   if (thin) {                                  // সাইকেল/রিকশার চাকা: ফাঁকা রিং আর স্পোক
@@ -1366,9 +1399,9 @@ const wheel = (p, x, y, z, size, width, spin, thin) => {
   draw(WHEEL, M, out * width * 0.66, 0, 0, 0.05, size * 0.17, size * 0.17, "#d9dee0@6");
 };
 
-const noiseTexture = gl.createTexture();
+const noiseTexture = gl.createTexture(), noiseData = new Uint8Array(256 * 256);
 {
-  const data = new Uint8Array(256 * 256);
+  const data = noiseData;
   let seed = 12345;
   for (let i = 0; i < data.length; i++) { seed = (seed * 1103515245 + 12345) % 2147483648; data[i] = (seed >> 16) & 255; }
   gl.activeTexture(gl.TEXTURE2);
@@ -1421,6 +1454,16 @@ function flushStatic(parts) {
     }
   }
 }
+
+// শেডারের একই হিসাব, যাতে পাথর আর ঝাঁকুনি ভাঙা জায়গাতেই পড়ে
+function noiseAt(x, y) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  let fx = x - ix, fy = y - iy;
+  fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+  const a = (ix & 255), b = (ix + 1) & 255, c = (iy & 255) * 256, d = ((iy + 1) & 255) * 256;
+  return ((noiseData[c+a] * (1-fx) + noiseData[c+b] * fx) * (1-fy) + (noiseData[d+a] * (1-fx) + noiseData[d+b] * fx) * fy) / 255;
+}
+const brokenAt = (x, y) => noiseAt(x * 0.23, y * 0.15) * 0.62 + noiseAt(x * 0.55 + 19, y * 0.55 + 19) * 0.27 + noiseAt(x * 1.7 + 5, y * 1.7 + 5) * 0.11 + (noiseAt(x * 5.5 + 9, y * 5.5 + 9) - 0.5) * 0.05 - 0.555;
 
 // ===== সমতল শহুরে রাস্তা: কোনো ফ্লাইওভার নেই =====
 // ===== খেলার অবস্থা =====
@@ -1852,19 +1895,19 @@ function newCar(from, to) {
   c.cruise = c.speed;
   c.fly = false;
   for (let i = 0; i < 12; i++) {
-    c.s = P.s + direction * rand(from, to);
+    c.s = P.s + rand(from, to);
     if (!cars.some(o => o.goal === lane && o.direction === direction && Math.abs(o.s - c.s) < 16)) return c;
   }
   for (let d = to + 25; d < to + 180; d += 18) {
-    c.s = P.s + direction * d;
+    c.s = P.s + d;
     if (!cars.some(o => o.goal === lane && o.direction === direction && Math.abs(o.s - c.s) < 18)) return c;
   }
-  c.s = P.s + direction * (to + 200);
+  c.s = P.s + to + 200;
   return c;
 }
 
 function newPerson(from, to) {
-  const passenger = Math.random() < 0.085;
+  const passenger = Math.random() < 0.006;
   const side = passenger ? (P.roadSide || -1) : pick([-1, 1]);
   const roadWalker = !passenger && Math.random() < 0.34;
   const x = passenger
@@ -1898,10 +1941,11 @@ function reset() {
       c.wrecked = false; c.wreckTime = 0; c.jamQueue = true;
     }
   }
-  for (let i = 0; i < PEOPLE; i++) people.push(newPerson(-10, 160));
+  for (let i = 0; i < PEOPLE; i++) people.push(newPerson(-10, 200));
   people.push(Object.assign(newPerson(30, 30), { passenger: true, x: -(ROAD_EDGE - 1.6), side: -1, walk: 0, cross: 0, shirt: "#f0a34e" }));
   stations = [];
   sparks = [];
+  debris = [];
   hideActionPanel();
   jamZones = [P.s + 145, P.s + 610, P.s + 1080];
   nextJam = P.s + 1540;
@@ -2209,12 +2253,12 @@ function updateGasRefill(dt) {
 function ensureWorldServicePoints() {
   if (!P || !Array.isArray(people) || !Array.isArray(stations)) return;
   if (isSharedWorldFollower()) return;
-  const hasPassengerAhead = people.some(m => m && m.passenger && !m.hit && m.s > P.s + 28 && m.s < P.s + 245);
+  const hasPassengerAhead = !!trip || people.some(m => m && m.passenger && !m.hit && m.s > P.s - 10 && m.s < P.s + 520);
   if (!hasPassengerAhead) {
     const side = P.roadSide || -1;
-    const passenger = newPerson(105, 155);
+    const passenger = newPerson(300, 420);
     Object.assign(passenger, {
-      s: P.s + 115 + roadHash01(Math.floor(P.s / 36) + 901) * 55,
+      s: P.s + 330 + roadHash01(Math.floor(P.s / 36) + 901) * 120,
       x: side * (ROAD_EDGE - 4.0), side, walk: 0, cross: 0,
       passenger: true, roadWalker: false, hit: 0, safe: 0,
       shirt: "#f0a34e", stopWarned: false
@@ -2254,7 +2298,22 @@ function hitCar(c) {
   playPedestrianSound();
   if (activeAction) hideActionPanel();
   // সব ছোট যানবাহন (কার, CNG, বাইক, সাইকেল, রিকশা) ধাক্কায় নষ্ট হবে; শুধু বাস/ট্রাক বড় ও বিপজ্জনক।
+  if (c.type === "car") {
+    const first = !c.damage;
+    damageCar(c);
+    if (first) chasers.push({ s: c.s - (c.direction || 1) * 3, x: c.x, shirt: c.driverShirt || "#a34d24", phase: rand(0, 6), delay: 0.9, speed: rand(10.5, 13.2), run: 0 });
+    P.v *= -0.3; safeTime = Math.max(safeTime, 0.8);
+    burst(c.x, 0.6, c.s, 8, "#ffd36c");
+    shakeTime = 0.35;
+    if (navigator.vibrate) navigator.vibrate(120);
+    smash(0.35, 0.35, 1800);
+    shout("গাড়ি ভেঙে গেছে!");
+    say(bn(chasers.length) + " জন মানুষ পেছনে!", 2.6);
+    return;
+  }
   if (!info.big) {
+    breakVehicle(c);
+    smash(0.28, 0.30, 2200);
     c.wrecked = true;
     c.wreckTime = 0;
     c.speed = 0;
@@ -2275,6 +2334,7 @@ function hitCar(c) {
   tone(info.big ? 70 : 160, 0, info.big ? 0.8 : 0.35, "square", 0.2, 40);
 
   if (info.big) {
+    breakVehicle({ type: "cng", x: P.x, s: P.s, color: "#0c7a46" });
     state = "crash";
     crashTime = 0;
     releaseAll();
@@ -2405,7 +2465,7 @@ function updateSideLife(dt) {
         side.cars.splice(side.cars.indexOf(c), 1);
         Object.assign(c, { x, s, goal: x });
         hitCar(c);
-        if (c.wrecked) cars.push(c);
+        if (c.wrecked || c.damage) cars.push(c);
         return;
       }
     }
@@ -2423,6 +2483,7 @@ function switchRoad() {
     P.crossStreet = false;
     P.roadSide = P.x < 0 ? -1 : 1;
     for (const c of chasers) [c.x, c.s] = turn(c.x, c.s);
+    debris = [];
     for (const k of sparks) {
       [k.x, k.s] = turn(k.x, k.s);
       [k.vx, k.vs] = [-dir * k.vs, dir * k.vx];
@@ -2461,6 +2522,7 @@ function switchRoad() {
     m.cross = 0;
   }
 
+  for (const p of debris) { [p.x, p.s] = turn(p.x, p.s); [p.vx, p.vs] = [-dir * p.vs, dir * p.vx]; }
   [P.x, P.s] = turn(P.x, P.s);
   P.heading -= dir * Math.PI / 2;
   P.crossStreet = false;
@@ -2476,8 +2538,8 @@ function switchRoad() {
   while (cars.length < TRAFFIC) cars.push(newCar(120, 230));
   people = newPeople;
   while (people.length < PEOPLE) people.push(newPerson(90, 170));
-  people.push(newPerson(60, 110));
-  people[people.length - 1] = Object.assign(people[people.length - 1], { passenger: true, x: P.roadSide * (ROAD_EDGE - 4.0), side: P.roadSide, walk: 0, cross: 0, roadWalker: false, shirt: "#ffeb3b" });
+  if (!trip && Math.random() < 0.3) people.push(newPerson(140, 220));
+  if (!trip && people.length > PEOPLE) people[people.length - 1] = Object.assign(people[people.length - 1], { passenger: true, x: P.roadSide * (ROAD_EDGE - 4.0), side: P.roadSide, walk: 0, cross: 0, roadWalker: false, shirt: "#ffeb3b" });
   sideLife = { [n]: { cars: oldCars, people: oldPeople } };
 
   hideActionPanel();
@@ -2946,7 +3008,17 @@ function update(dt) {
     if (c.wrecked) {
       c.wreckTime += dt;
       c.spin = Math.min(1.25, c.wreckTime * 4.2);
-      if (c.wreckTime > 2.8) cars[i] = newCar(90, 220);
+      const grip = Math.exp(-2.6 * dt);
+      c.x = clamp(c.x + (c.kx || 0) * dt, -27, 27); c.s += (c.ks || 0) * dt;
+      c.kx = (c.kx || 0) * grip; c.ks = (c.ks || 0) * grip;
+      const behind = c.s - P.s;
+      if (c.wreckTime > 22 || (c.wreckTime > 5 && (behind < -30 || behind > 160))) cars[i] = newCar(285, 400);
+      continue;
+    }
+    if (c.damage) {
+      updateDamagedCar(c, dt);
+      if (state !== "playing") return;
+      if (c.s - P.s < -45 || c.s - P.s > 430) cars[i] = newCar(285, 400);
       continue;
     }
     const direction = c.direction || 1;
@@ -2960,7 +3032,7 @@ function update(dt) {
       const ahead = (o.s - c.s) * direction;
       if (ahead > 0 && ahead < (info.l + CARS[o.type].l) / 2 + 4) target = Math.min(target, o.speed * 0.82);
     }
-    const relative = (c.s - P.s) * direction;
+    const relative = c.s - P.s;
     if (Math.abs(c.s - P.s) < (info.l + 2.4) / 2 + 4 && Math.abs(c.x - P.x) < 2.0) {
       
     }
@@ -2995,8 +3067,8 @@ function update(dt) {
       hitCar(c);
       if (state !== "playing") return;
     }
-    if (relative < -45) cars[i] = newCar(150, 230);
-    else if (relative > 260) cars[i] = newCar(90, 200);
+    if (relative < -45) cars[i] = newCar(285, 400);
+    else if (relative > 430) cars[i] = newCar(285, 400);
   }
   } else {
     for (const c of cars) {
@@ -3019,7 +3091,7 @@ function update(dt) {
     const m = people[i];
     if (m.hit) {
       m.hit += dt;
-      if (m.chasing && m.hit > 1.55) { people[i] = newPerson(90, 170); continue; }
+      if (m.chasing && m.hit > 1.55) { people[i] = newPerson(160, 230); continue; }
       if (m.hit < 0.8) m.x += m.vx * dt;
       else if (m.hit > 1.55) { m.cross = (m.x >= 0 ? 1 : -1) * 2.4; m.hit = 0; m.safe = 3; }
     } else {
@@ -3035,7 +3107,7 @@ function update(dt) {
         if (Math.abs(P.v) > 2 && !(m.safe > 0)) hitPerson(m);
       }
     }
-    if (m.s < P.s - 15 && !m.chasing) people[i] = newPerson(90, 170);
+    if (m.s < P.s - 15 && !m.chasing) people[i] = newPerson(160, 230);
   }
   } else {
     for (const m of people) {
@@ -3545,7 +3617,7 @@ function drawDriverCockpit(M) {
 }
 
 // ===== রিকশা, সাইকেল, বাইক =====
-function drawRickshaw(M, mine, pedal) {
+function drawRickshaw(M, mine, pedal, empty) {
   const phase = Math.asin(clamp(pedal || 0, -1, 1));
   const spin = clock * 7;
   blob(M, 1.9, 3.1, 0.04);
@@ -3575,13 +3647,13 @@ function drawRickshaw(M, mine, pedal) {
     soft(M, 0, y, z, 1.30 - Math.abs(i - 2) * 0.03, 0.07, 0.30, hood[i], a - 0.45, 0);
   }
   for (const s of [-1, 1]) tube(M, [s * 0.60, 1.00, 0.95], [s * 0.60, 2.05, 0.78], 0.035, "#c3cacd@6");
-  drawHuman(place(M, 0, 0.14, -0.30), "#3f7d5a", 0, false, { sit: true, man: true, noShadow: true, pedal: clock * 6 + phase, lean: 0.28, hands: [[-0.30, 0.22, -0.56], [0.30, 0.22, -0.56]] });
-  drawHuman(place(M, 0.12, 0.08, 0.60), "#a0468c", 0, false, { sit: true, noShadow: true });
+  if (!empty) drawHuman(place(M, 0, 0.14, -0.30), "#3f7d5a", 0, false, { sit: true, man: true, noShadow: true, pedal: clock * 6 + phase, lean: 0.28, hands: [[-0.30, 0.22, -0.56], [0.30, 0.22, -0.56]] });
+  if (!empty) drawHuman(place(M, 0.12, 0.08, 0.60), "#a0468c", 0, false, { sit: true, noShadow: true });
 }
 
 function drawVehicle(M, c) {
   const far = distanceToCamera(M);
-  if (c.type === "rickshaw") return drawRickshaw(M, false, Math.sin(c.s * 3));
+  if (c.type === "rickshaw") return drawRickshaw(M, false, Math.sin(c.s * 3), c.wrecked);
   const spin = -c.s * (c.direction || 1) / 0.42;
   if (c.type === "cycle") {
     blob(M, 1.0, 2.5, 0.04);
@@ -3593,7 +3665,7 @@ function drawVehicle(M, c) {
     tube(M, [0, 0.45, 0.05], [0, 1.02, -0.60], 0.05, F); tube(M, [0, 0.45, -0.78], [0, 1.20, -0.58], 0.05, "#c3cacd@6");
     tube(M, [-0.30, 1.22, -0.58], [0.30, 1.22, -0.58], 0.035, "#c3cacd@6");
     soft(M, 0, 1.09, 0.28, 0.18, 0.07, 0.30, "#17181b@12");
-    drawHuman(place(M, 0, 0.20, 0.22), c.driverShirt || "#a34d24", 0, false, { sit: true, man: true, noShadow: true, pedal: clock * 8, lean: 0.35, hands: [[-0.28, 0.14, -0.66], [0.28, 0.14, -0.66]] });
+    if (!c.wrecked) drawHuman(place(M, 0, 0.20, 0.22), c.driverShirt || "#a34d24", 0, false, { sit: true, man: true, noShadow: true, pedal: clock * 8, lean: 0.35, hands: [[-0.28, 0.14, -0.66], [0.28, 0.14, -0.66]] });
     return;
   }
   if (c.type === "bike") {
@@ -3622,7 +3694,7 @@ function drawVehicle(M, c) {
     }
     return;
   }
-  if (c.type === "cng") return drawCNG(M, { spin: -c.s * (c.direction || 1) / 0.37, braking: c.braking });
+  if (c.type === "cng") return drawCNG(M, { spin: -c.s * (c.direction || 1) / 0.37, braking: c.braking, driver: !c.wrecked });
   const info = CARS[c.type], front = -info.l / 2, back = info.l / 2;
   const paintC = c.color + "@5";
   const tail = c.braking ? "#ff3030" : "#8e1b1b@4";
@@ -3632,31 +3704,46 @@ function drawVehicle(M, c) {
   for (const x of [-1, 1]) for (const z of [-1, 1]) wheel(M, x * (info.w / 2 - 0.12), wr / 2, z * wz, wr, info.big ? 0.36 : 0.26, spin * 0.42 / (wr / 2));
 
   if (c.type === "car") {
-    soft(M, 0, 0.66, 0, 1.84, 0.52, 3.60, paintC);
-    soft(M, 0, 0.90, -1.20, 1.74, 0.22, 1.12, paintC);
-    soft(M, 0, 0.93, 1.42, 1.74, 0.24, 0.72, paintC);
+    const D = c.damage || {};
+    const len = 3.60 - (D.front ? 0.5 : 0) - (D.back ? 0.5 : 0), mid = (D.front ? 0.25 : 0) - (D.back ? 0.25 : 0);
+    soft(M, 0, 0.66, mid, 1.84, 0.52, len, paintC);
+    if (!D.front) soft(M, 0, 0.90, -1.20, 1.74, 0.22, 1.12, paintC);
+    if (!D.back) soft(M, 0, 0.93, 1.42, 1.74, 0.24, 0.72, paintC);
     soft(M, 0, 0.42, 0, 1.80, 0.16, 3.30, "#1d2123@12");
     soft(M, 0, 1.55, 0.32, 1.52, 0.13, 1.46, paintC);
     for (const s of [-1, 1]) {
       tube(M, [s * 0.82, 0.98, -0.70], [s * 0.72, 1.55, -0.36], 0.075, paintC);
       tube(M, [s * 0.82, 0.98, 0.34], [s * 0.73, 1.55, 0.34], 0.07, "#15191b@5");
       tube(M, [s * 0.82, 0.98, 1.24], [s * 0.72, 1.55, 0.98], 0.11, paintC);
-      glass(M, s * 0.775, 1.26, 0.27, 0.012, 0.50, 1.66, 0, s * 0.165);
+      if (!D[s < 0 ? "left" : "right"]) glass(M, s * 0.775, 1.26, 0.27, 0.012, 0.50, 1.66, 0, s * 0.165);
       box(M, s * 0.925, 0.70, 0.30, 0.006, 0.46, 0.012, "#111416");
       box(M, s * 0.93, 0.82, 0.02, 0.012, 0.035, 0.18, "#cfd5d8@6");
       box(M, s * 0.93, 0.82, 0.92, 0.012, 0.035, 0.18, "#cfd5d8@6");
-      soft(M, s * 0.99, 1.04, -0.62, 0.22, 0.13, 0.12, paintC);
-      soft(M, s * 0.55, 0.78, front - 0.005, 0.44, 0.15, 0.08, head);
-      soft(M, s * 0.58, 0.80, back + 0.005, 0.40, 0.16, 0.08, tail);
+      if (!D[s < 0 ? "left" : "right"]) soft(M, s * 0.99, 1.04, -0.62, 0.22, 0.13, 0.12, paintC);
+      if (!D.front) soft(M, s * 0.55, 0.78, front - 0.005, 0.44, 0.15, 0.08, head);
+      if (!D.back) soft(M, s * 0.58, 0.80, back + 0.005, 0.40, 0.16, 0.08, tail);
     }
-    glass(M, 0, 1.27, -0.535, 1.50, 0.66, 0.012, 0.54, 0);
-    glass(M, 0, 1.27, 1.12, 1.46, 0.63, 0.012, -0.43, 0);
-    soft(M, 0, 0.72, front - 0.01, 0.62, 0.17, 0.05, "#15191b@6");
-    soft(M, 0, 0.47, front + 0.02, 1.72, 0.17, 0.14, "#2a3033@5");
-    soft(M, 0, 0.47, back - 0.02, 1.72, 0.17, 0.14, "#2a3033@5");
-    box(M, 0, 0.52, front - 0.06, 0.52, 0.14, 0.012, "#ffffff@41");
+    if (!D.front) glass(M, 0, 1.27, -0.535, 1.50, 0.66, 0.012, 0.54, 0);
+    if (!D.back) glass(M, 0, 1.27, 1.12, 1.46, 0.63, 0.012, -0.43, 0);
+    if (!D.front) soft(M, 0, 0.72, front - 0.01, 0.62, 0.17, 0.05, "#15191b@6");
+    if (!D.front) soft(M, 0, 0.47, front + 0.02, 1.72, 0.17, 0.14, "#2a3033@5");
+    if (!D.back) soft(M, 0, 0.47, back - 0.02, 1.72, 0.17, 0.14, "#2a3033@5");
+    if (!D.front) box(M, 0, 0.52, front - 0.06, 0.52, 0.14, 0.012, "#ffffff@41");
     box(M, 0, 0.72, back + 0.015, 0.52, 0.14, 0.012, "#ffffff@41");
-    if (far < 55) drawHuman(place(M, -0.38, -0.20, 0.0), c.driverShirt || "#48404b", 0, false, { sit: true, man: true, noShadow: true, look: 0, hands: [[-0.2, 0.2, -0.45], [0.2, 0.2, -0.45]] });
+    if (far < 55 && !c.damage) drawHuman(place(M, -0.38, -0.20, 0.0), c.driverShirt || "#48404b", 0, false, { sit: true, man: true, noShadow: true, look: 0, hands: [[-0.2, 0.2, -0.45], [0.2, 0.2, -0.45]] });
+    // ভাঙা জায়গা: ভেতরের ইঞ্জিন, বাঁকা পাত, খোলা দরজার ফাঁকা
+    for (const [part, z] of [["front", -1], ["back", 1]]) if (D[part]) {
+      box(M, 0, 0.62, z * 1.38, 1.30, 0.36, 0.34, "#1b1e20@6");
+      for (let i = 0; i < 5; i++)
+        box(M, -0.62 + i * 0.31, 0.62 + (i % 2) * 0.16, z * (1.52 + (i % 3) * 0.07), 0.24, 0.09 + (i % 2) * 0.08, 0.30, i % 2 ? paintC : "#3b4144@6", i * 0.7, z * 0.4, (i - 2) * 0.35);
+      box(M, z * 0.12, 1.08, z * 1.12, 1.50, 0.05, 0.62, paintC, z * 0.06, z * 0.55, 0.12);
+    }
+    for (const [part, s] of [["left", -1], ["right", 1]]) if (D[part]) {
+      box(M, s * 0.915, 0.74, 0.30, 0.03, 0.55, 1.05, "#121416");
+      box(M, s * 0.94, 0.62, 0.25, 0.05, 0.10, 0.80, "#5a2d24@11");
+      box(M, s * 0.95, 0.98, -0.18, 0.05, 0.07, 0.40, paintC, 0, 0.5, 0);
+      box(M, s * 0.94, 0.50, 0.78, 0.05, 0.06, 0.36, "#8f999c@6", 0, -0.6, 0);
+    }
     return;
   }
   if (c.type === "bus") {
@@ -3915,6 +4002,13 @@ function drawStreet(R, ps, crossAt, near, far) {
     box(R, side * 1.22, 0.008, z, 0.14, 0.012, q.len, "#d8b32e@16");
     box(R, side * 27.4, 0.008, z, 0.14, 0.012, q.len, WHITE);
   }
+  // ভাঙা জায়গায় আলগা পাথর আর ইটের টুকরো
+  for (let z0 = ps - far; z0 < ps - near; z0 += 1.9) for (let x0 = -26.5; x0 < 27; x0 += 1.9) {
+    const h = roadHash01(Math.floor(x0 * 13 + z0 * 71)), x = x0 + h * 1.5, z = z0 + ((h * 17) % 1) * 1.5;
+    if (Math.abs(x) < 2.6 || brokenAt(x, z) < 0.015 || (h * 31) % 1 > 0.6) continue;
+    const size = 0.10 + ((h * 53) % 1) * 0.24;
+    box(R, x, 0.035 + size * 0.14, z, size, size * 0.45, size * 0.8, (h * 7) % 1 < 0.22 ? "#9a5a43@3" : (h * 11) % 1 < 0.5 ? "#a49b8a@8" : "#7d766a@8", h * 40, h - 0.5, 0);
+  }
   // ম্যানহোলের ঢাকনা আর ড্রেনের ঝাঁঝরি
   aroundJunctions(near, far, 36, 29, (ss, k, dir) => {
     for (const side of [-1, 1]) {
@@ -4068,9 +4162,9 @@ function drawJunctionStatic(R, z, isCross) {
   }
 }
 // প্রতি ফ্রেমে যেগুলো বদলায়: সিগন্যাল, পুলিশ, বাতি, দোকানদার, রাস্তার ক্ষত
-function drawStreetDynamic(R, ps, crossAt) {
+function drawStreetDynamic(R, ps, crossAt, reach = 190) {
   const isCross = crossAt !== null;
-  const near = ps - 120, far = ps + 190;
+  const near = ps - 120, far = ps + reach;
   drawRoadDamage(R, ps, near, far, crossAt);
   const on = dayInfo().dark > 0.3;
   aroundJunctions(near, far, 40, 32, ss => {
@@ -4108,7 +4202,7 @@ function chunkGeometry(kind, c, detail) {
   if (tileCache[key]) return tileCache[key];
   const j = junctionCenter(0), near = j - JUNCTION_SPACING / 2 + CHUNK * c, far = near + CHUNK;
   const cross = kind !== "main";
-  return (tileCache[key] = bakeGeometry(detail ? 28 : 105, () => {
+  return (tileCache[key] = bakeGeometry([105, 28, 460][detail], () => {
     const I = identity();
     drawStreet(I, j, cross ? j : null, near, far);
     if (j >= near && j < far && kind !== "side") drawJunctionStatic(I, 0, cross);
@@ -4122,10 +4216,10 @@ function addTile(m, kind) {
     const x = m[12] + m[8] * dz, z = m[14] + m[10] * dz;
     const ex = Math.abs(m[0]) * 74 + Math.abs(m[8]) * CHUNK / 2, ez = Math.abs(m[2]) * 74 + Math.abs(m[10]) * CHUNK / 2;
     const f = (x - cam.x) * cam.fx + (z - cam.z) * cam.fz, reach = ex * Math.abs(cam.fx) + ez * Math.abs(cam.fz);
-    if (f + reach < -4 || f - reach > 235) continue;
+    if (f + reach < -4 || f - reach > 440) continue;
     const dist = Math.hypot(Math.max(0, Math.abs(x - cam.x) - ex), Math.max(0, Math.abs(z - cam.z) - ez));
-    if (dist > 235) continue;
-    tileList.push({ m: m.slice(), kind, c, detail: dist < 30 ? 1 : 0, dist: Math.max(0, f) + dist * 0.01 });
+    if (dist > 440) continue;
+    tileList.push({ m: m.slice(), kind, c, detail: dist < 30 ? 1 : dist < 185 ? 0 : 2, dist: Math.max(0, f) + dist * 0.01 });
   }
 }
 
@@ -4150,14 +4244,14 @@ function drawPoliceRunner(M, phase, grabbing) {
 function drawWorld() {
   const I = identity();
   tileList = [];
-  for (let n = junctionIndex(P.s - 190); junctionCenter(n) < P.s + 300; n++) addTile(place(I, 0, 0, P.s - junctionCenter(n)), "main");
-  drawStreetDynamic(I, P.s, null);
-  for (let n = junctionIndex(P.s - 95); junctionCenter(n) < P.s + 220; n++) {
+  for (let n = junctionIndex(P.s - 190); junctionCenter(n) < P.s + 520; n++) addTile(place(I, 0, 0, P.s - junctionCenter(n)), "main");
+  drawStreetDynamic(I, P.s, null, 420);
+  for (let n = junctionIndex(P.s - 95); junctionCenter(n) < P.s + 430; n++) {
     const j = junctionCenter(n);
     if (j < P.s - 95) continue;
     const R = place(I, P.x, 0, P.s - j, -Math.PI/2), ps = P.x + j;
     for (let k = junctionIndex(ps - 240); junctionCenter(k) < ps + 300; k++)
-      addTile(place(R, 0, 0, ps - junctionCenter(k)), junctionCenter(k) === j ? "side" : "far");
+      if (junctionCenter(k) === j || j - P.s < 190) addTile(place(R, 0, 0, ps - junctionCenter(k)), junctionCenter(k) === j ? "side" : "far");
     drawStreetDynamic(R, ps, j);
     const side = sideLife[n];
     if (!side) continue;
@@ -4283,7 +4377,11 @@ function cngMatrix() {
   const idle = state === "playing" ? Math.sin(clock * 38) * (Math.abs(P.v) > 0.5 ? 0.004 : 0.008) : 0;
   const lean = crashed ? P.spinZ : P.tilt * 0.06 + roll + (P.roadRoll || 0) + (P.policeRoll || 0);
   const M = place(identity(), P.x, P.y + (crashed ? P.airY : bounce) + (P.roadBumpY || 0) + (P.hopY || 0) + 1.1 - (P.policeLift || 0) * 0.52 + idle, 0, yaw, slope + pitch, lean);
-  return place(M, 0, -1.1, 0);
+  const body = place(M, 0, -1.1, 0);
+  // ভাঙা রাস্তায় CNG ঝাঁকুনি খায় (শুধু দেখার জন্য)
+  const local = junctionCenter(junctionIndex(P.s)) - P.s, rough = clamp(brokenAt(P.x, local) * 14 + 0.25, 0, 1) * clamp(Math.abs(P.v) / 8, 0, 1);
+  if (rough <= 0) return body;
+  return place(body, 0, Math.abs(Math.sin(P.s * 5.3)) * 0.055 * rough, 0, 0, Math.sin(P.s * 7.9) * 0.012 * rough, Math.sin(P.s * 4.1 + P.x) * 0.022 * rough);
 }
 const through = (M, x, y, z, w) => [M[0]*x + M[4]*y + M[8]*z + M[12]*w, M[1]*x + M[5]*y + M[9]*z + M[13]*w, M[2]*x + M[6]*y + M[10]*z + M[14]*w];
 
@@ -4356,7 +4454,7 @@ function drawPeople(I) {
   animClock = clock;
   for (const m of people) {
     const d = m.s - P.s;
-    if (Math.abs(d) > 120) continue;
+    if (Math.abs(d) > 170) continue;
     feel(m, dt);
     let y = 0, roll = 0;
     if (m.hit) {
@@ -4444,12 +4542,28 @@ function drawActors(I) {
   drawRemote(I);
   for (const c of cars) {
     const d = c.s - P.s;
-    if (Math.abs(d) > 180) continue;
-    const roll = c.wrecked ? Math.min(1.18, c.wreckTime * 4.0) : 0;
-    const yaw = Number.isFinite(c.yaw) ? c.yaw : ((c.direction || 1) < 0 ? Math.PI : 0);
-    const sway = c.wrecked ? 0 : Math.sin(clock * 9 + c.goal) * 0.006;
-    drawVehicle(place(I, c.x, (c.wrecked ? 0.08 : sway), -d, yaw, 0, roll), c);
+    if (Math.abs(d) > 280) continue;
+    let yaw = Number.isFinite(c.yaw) ? c.yaw : ((c.direction || 1) < 0 ? Math.PI : 0) + (c.yawKick || 0);
+    let y = c.damage ? 0 : Math.sin(clock * 9 + c.goal) * 0.006, roll = 0;
+    if (c.wrecked) {                         // লাফিয়ে উঠে ঘুরে কাত হয়ে পড়ে, একটু দুলে থামে
+      const t = c.wreckTime, u = t - 0.34;
+      const lean = u < 0 ? (t / 0.34) * 1.5 : 1.40 + 0.14 * Math.cos(u * 13) * Math.exp(-u * 4);
+      roll = lean * (c.rollDir || 1);
+      yaw += (c.spinKick || 0) * (1 - Math.exp(-2.4 * t));
+      y = Math.sin(Math.min(t / 0.55, 1) * Math.PI) * 0.8 + CARS[c.type].w * 0.38 * Math.sin(lean);
+    }
+    const M = place(I, c.x, y, -d, yaw, 0, roll);
+    if (c.wrecked) {                          // দুমড়ানো-মুচড়ানো
+      const k = Math.min(1, c.wreckTime * 5);
+      for (let i = 0; i < 3; i++) { M[i] *= 1 + 0.07 * k; M[4 + i] *= 1 - 0.17 * k; M[8 + i] *= 1 - 0.07 * k; }
+      M[4] += M[0] * 0.10 * k; M[5] += M[1] * 0.10 * k; M[6] += M[2] * 0.10 * k;
+    }
+    wheelSkip = c.lostWheel ? 1 : 0;
+    drawVehicle(M, c);
+    wheelSkip = 0;
   }
+  drawDebris(I);
+  drawFireworks(I);
   drawPeople(I);
   for (const c of chasers) {
     const d = c.s - P.s;
@@ -4475,7 +4589,7 @@ function drawActors(I) {
     const ds = -Math.cos(h)*back + Math.sin(h)*side;
     drawPoliceRunner(place(I, px, 0.02, -ds, -h), clock * 12, grabbing);
   }
-  for (const st of stations) if (Math.abs(st.s - P.s) < 170) drawStation(I, st);
+  for (const st of stations) if (Math.abs(st.s - P.s) < 300) drawStation(I, st);
   drawRouteMarks(I);
   drawBeater(I);
   drawArrest(I);
@@ -4486,12 +4600,12 @@ function clearGround() {
   const blendQueued = glassShapes.map(q => q.n);     // কাচ পরে আঁকা হবে
   for (const q of allShapes) q.n = 0;
   cam = null;
-  box(identity(), 0, -0.72, 0, 520, 1.15, 520, "#817a64@14");
+  box(identity(), 0, -0.72, 0, 1100, 1.15, 1100, "#817a64@14");
   flushShapes(allShapes);
   glassShapes.forEach((q, i) => q.n = blendQueued[i]);
 }
 function warmTiles() {
-  for (const kind of ["main", "side", "far"]) for (let c = 0; c < 4; c++) for (const detail of [0, 1]) chunkGeometry(kind, c, detail);
+  for (const kind of ["main", "side", "far"]) for (let c = 0; c < 4; c++) for (const detail of [0, 1, 2]) chunkGeometry(kind, c, detail);
 }
 function drawScene() {
   watchSpeed();
@@ -4591,7 +4705,7 @@ function drawScene() {
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shadowTexture); gl.uniform1i(u.shadowMap, 1);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, noiseTexture); gl.uniform1i(u.noiseTex, 2);
   gl.uniformMatrix4fv(u.tile, false, identityTile);
-  gl.uniformMatrix4fv(u.view, false, multiply(perspective(tanV, aspect, near, 360), view));
+  gl.uniformMatrix4fv(u.view, false, multiply(perspective(tanV, aspect, near, 560), view));
   gl.uniformMatrix4fv(u.lightView, false, lightView);
   gl.uniform3fv(u.camPos, eye); gl.uniform3fv(u.sunDir, sunDir);
   gl.uniform3fv(u.sunColor, day.sunC); gl.uniform3fv(u.skyAmb, day.skyC); gl.uniform3fv(u.groundAmb, day.groundC);
@@ -4620,6 +4734,7 @@ function drawScene() {
   gl.depthMask(true);
   gl.uniformMatrix4fv(u.tile, false, identityTile);
   drawGlassPass();
+  drawSkyWords();
   // ৩) চালকের চোখে: হ্যান্ডেল, হাত, কাচ আলাদা স্তরে, যাতে কেটে না যায়
   if (eyeView) {
     gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -4632,6 +4747,197 @@ function drawScene() {
   }
 }
 
+// ===== গাড়ি ভাঙা: খুলে পড়া চাকা, পাত, কাচ =====
+let debris = [];
+function addDebris(x, y, s, vx, vy, vs, w, h, d, color, kind) {
+  if (debris.length > 110) debris.shift();
+  debris.push({ x, y, s, vx, vy, vs, w, h, d, color, kind, life: 22, rx: rand(-0.4, 0.4), ry: rand(0, 6), rz: rand(-0.4, 0.4),
+                wx: rand(-7, 7), wy: rand(-5, 5), wz: rand(-7, 7) });
+}
+function updateDebris(dt) {
+  for (const p of debris) {
+    p.life -= dt;
+    if (p.rest) continue;
+    const floor = p.kind === "wheel" ? p.d / 2 + 0.02 : Math.max(0.025, Math.min(p.w, p.h, p.d) / 2);
+    p.vy -= 18 * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.s += p.vs * dt;
+    p.rx += p.wx * dt; p.ry += p.wy * dt; p.rz += p.wz * dt;
+    if (p.y > floor) continue;
+    p.y = floor;
+    p.vy = p.vy < -2 ? -p.vy * 0.33 : 0;
+    const grip = Math.exp(-(p.vy ? 12 : 3.5) * dt);
+    p.vx *= grip; p.vs *= grip; p.wx *= grip; p.wy *= grip; p.wz *= grip;
+    const flat = p.kind === "wheel" ? Math.PI / 2 : 0, k = Math.min(1, dt * 9);
+    p.rz += (flat + Math.round((p.rz - flat) / Math.PI) * Math.PI - p.rz) * k;
+    p.rx += (Math.round(p.rx / Math.PI) * Math.PI - p.rx) * k;
+    if (!p.vy && Math.abs(p.vx) + Math.abs(p.vs) < 0.15) p.rest = true;
+  }
+  debris = debris.filter(p => p.life > 0 && Math.abs(p.s - P.s) < 220);
+}
+function drawDebris(I) {
+  for (const p of debris) {
+    if (Math.abs(p.s - P.s) > 150) continue;
+    const M = place(I, p.x, p.y, P.s - p.s, p.ry, p.rx, p.rz);
+    if (p.kind === "wheel") wheel(M, 0, 0, 0, p.d, p.w, 0);
+    else box(M, 0, 0, 0, p.w, p.h, p.d, p.color);
+  }
+}
+function glassShards(x, y, s, vx, vs, n) {
+  for (let i = 0; i < n; i++)
+    addDebris(x + rand(-0.4, 0.4), y + rand(-0.2, 0.3), s + rand(-0.4, 0.4), vx * 0.5 + rand(-3, 3), rand(1, 5), vs * 0.5 + rand(-3, 3),
+              rand(0.05, 0.16), 0.012, rand(0.05, 0.16), "#cfeaf2@4");
+}
+// ছোট গাড়ি (CNG, রিকশা, বাইক, সাইকেল): ছিটকে উল্টে ভেঙে যায়
+function breakVehicle(c) {
+  const h = P.heading || 0, v = clamp(Math.abs(P.v), 4, 22) * Math.sign(P.v || 1);
+  const away = Math.hypot(c.x - P.x, c.s - P.s) || 1;
+  const vx = Math.sin(h) * v * 0.5 + (c.x - P.x) / away * 3.5, vs = Math.cos(h) * v * 0.5 + (c.s - P.s) / away * 3.5;
+  c.kx = vx; c.ks = vs;
+  c.rollDir = c.x >= P.x ? -1 : 1;
+  c.spinKick = rand(1.2, 2.6) * c.rollDir;
+  c.lostWheel = true;
+  const small = c.type === "bike" || c.type === "cycle";
+  const paint = c.type === "cng" ? "#0c7a46@5" : c.type === "rickshaw" ? "#1a4fa0@5" : c.type === "cycle" ? "#232a30@5" : (c.color || "#d32f2f") + "@5";
+  const out = (w, hh, d, color, kind) => addDebris(c.x + rand(-0.5, 0.5), rand(0.6, 1.3), c.s + rand(-0.6, 0.6),
+    vx * rand(0.4, 1.1) + rand(-3, 3), rand(2.5, 6), vs * rand(0.4, 1.1) + rand(-3, 3), w, hh, d, color, kind);
+  out(0.16, 0.7, c.type === "cng" ? 0.62 : 0.85, "#111", "wheel");
+  if (c.type === "cng") {
+    out(0.06, 0.55, 0.75, paint); out(0.7, 0.06, 0.5, paint); out(0.45, 0.35, 0.06, paint);
+    out(1.0, 0.05, 0.6, "#15191b@12"); out(0.9, 0.08, 0.06, "#e8b921@5"); out(0.05, 0.05, 0.9, "#8f999c@6");
+  } else if (!small) {
+    out(0.06, 0.06, 1.2, paint); out(0.9, 0.05, 0.6, "#b7362f@11"); out(0.6, 0.06, 0.06, "#c3cacd@6"); out(0.5, 0.1, 0.35, "#a8743c@11");
+  } else {
+    out(0.06, 0.06, 0.8, paint); out(0.5, 0.05, 0.05, "#c3cacd@6"); out(0.22, 0.08, 0.34, "#141618@12");
+    if (c.type === "bike") { out(0.34, 0.24, 0.5, paint); out(0.24, 0.2, 0.2, "#e6eef0@4"); }
+  }
+  glassShards(c.x, 0.9, c.s, vx, vs, small ? 5 : 11);
+}
+// প্রাইভেট কার: যেখানে ধাক্কা লাগে সেই অংশ ভেঙে পড়ে, গাড়িটা দাঁড়িয়ে থাকে
+function damageCar(c) {
+  const info = CARS[c.type];
+  const yaw = ((c.direction || 1) < 0 ? Math.PI : 0) + (c.yawKick || 0);
+  const cs = Math.cos(yaw), sn = Math.sin(yaw), X = P.x - c.x, Z = c.s - P.s;
+  const lx = X * cs - Z * sn, lz = X * sn + Z * cs;
+  let part = Math.abs(lz) / info.l > Math.abs(lx) / info.w ? (lz < 0 ? "front" : "back") : (lx < 0 ? "left" : "right");
+  c.damage = c.damage || {};
+  if (c.damage[part]) part = ["front", "back", "left", "right"].find(k => !c.damage[k]) || part;
+  c.damage[part] = true;
+  const paint = c.color + "@5";
+  const nx = part === "left" ? -1 : part === "right" ? 1 : 0, nz = part === "front" ? -1 : part === "back" ? 1 : 0;
+  const piece = (ox, oy, oz, w, h, d, color) => {
+    const x = c.x + ox * cs + oz * sn, s = c.s - (-ox * sn + oz * cs), out = rand(1.5, 4.5);
+    addDebris(x, oy, s, (nx * cs + nz * sn) * out + rand(-1.5, 1.5), rand(1.5, 4.5), -(-nx * sn + nz * cs) * out + rand(-1.5, 1.5), w, h, d, color);
+  };
+  if (nz) {
+    const z = nz * info.l / 2;
+    piece(0, 0.5, z, 1.70, 0.17, 0.14, "#2a3033@5");
+    piece(0, 1.0, z * 0.7, 1.55, 0.06, part === "front" ? 1.0 : 0.65, paint);
+    for (const side of [-1, 1]) piece(side * 0.55, 0.8, z, 0.40, 0.15, 0.08, part === "front" ? "#e6eef0@4" : "#8e1b1b@4");
+    piece(0.2, 0.55, z, 0.52, 0.14, 0.012, "#ffffff@41");
+    piece(-0.4, 0.7, z * 0.9, 0.5, 0.25, 0.05, paint);
+  } else {
+    piece(nx * 0.95, 0.85, 0.3, 0.07, 0.72, 1.05, paint);
+    piece(nx * 1.0, 1.04, -0.62, 0.22, 0.13, 0.12, paint);
+    piece(nx * 0.9, 0.55, -0.5, 0.06, 0.2, 0.7, "#1d2123@12");
+  }
+  const gx = c.x + nx * 0.9 * cs + nz * sn, gs = c.s - (-nx * 0.9 * sn + nz * cs);
+  glassShards(gx, 1.15, gs, (nx * cs + nz * sn) * 4, -(-nx * sn + nz * cs) * 4, 14);
+  const h = P.heading || 0, push = clamp(P.v, -16, 16) * 0.16;
+  c.kx = Math.sin(h) * push; c.ks = Math.cos(h) * push;
+  c.yawKick = (c.yawKick || 0) + rand(0.05, 0.14) * (lx * lz > 0 ? 1 : -1);
+  c.speed = c.cruise = 0; c.braking = true; c.hitCool = 1.4;
+}
+// ভাঙা কার রাস্তায় দাঁড়িয়ে থাকে, CNG তার ভেতর দিয়ে যেতে পারে না
+function updateDamagedCar(c, dt) {
+  const info = CARS[c.type];
+  c.hitCool = Math.max(0, (c.hitCool || 0) - dt);
+  c.x += (c.kx || 0) * dt; c.s += (c.ks || 0) * dt;
+  const k = Math.exp(-4 * dt);
+  c.kx = (c.kx || 0) * k; c.ks = (c.ks || 0) * k;
+  const rel = localDelta(c.x, c.s);
+  const reachF = (info.l + 2.2) / 2, reachS = (info.w + 1.3) / 2;
+  if (Math.abs(rel.forward) >= reachF || Math.abs(rel.side) >= reachS || Math.abs(P.y) >= 2) return;
+  const again = !c.hitCool && safeTime <= 0 && Math.abs(P.v) > 5;
+  const dx = P.x - c.x, ds = P.s - c.s, overX = reachS - Math.abs(dx), overS = reachF - Math.abs(ds);
+  if (again) hitCar(c);
+  else { if (overX > 0 && (overS <= 0 || overX < overS)) P.x += (dx < 0 ? -overX : overX); else if (overS > 0) P.s += (ds < 0 ? -overS : overS); P.v *= 0.4; }
+}
+// ===== নববর্ষ ২০২৭: আকাশে আতশবাজি আর আলোর লেখা =====
+const NY_COLORS = ["#ff4d5e", "#ffd23f", "#4dff9a", "#54b8ff", "#ff6bf0", "#ffffff", "#ff9a2e"];
+const NY_DIGITS = { "2": ["01110","10001","00001","00010","00100","01000","11111"], "0": ["01110","10001","10011","10101","11001","10001","01110"], "7": ["11111","00001","00010","00100","01000","01000","01000"] };
+const NY_DOTS = (() => {
+  const dots = [];
+  [..."2027"].forEach((ch, i) => NY_DIGITS[ch].forEach((row, r) => [...row].forEach((bit, col) => {
+    if (bit === "1") dots.push([(i - 1.5) * 11 + (col - 2) * 1.85, (3 - r) * 1.9]);
+  })));
+  return dots;
+})();
+const nyRandom = n => { const v = Math.sin(n * 127.1 + 31.7) * 43758.5453; return v - Math.floor(v); };
+const nyHeard = {};
+let nyBanner = null;
+let nyWords = [];
+// লেখাটা সবার শেষে আঁকা হয়; ফ্লাইওভারের নিচে থাকলেও যেন দেখা যায়
+function drawSkyWords() {
+  if (!nyWords.length) return;
+  const queued = glassShapes.map(q => q.n), kept = cam;
+  for (const q of allShapes) q.n = 0;
+  cam = null;
+  const I = identity();
+  for (const w of nyWords) box(I, w[0], w[1], w[2], w[3], w[3], w[3], w[4] + "@23");
+  gl.disable(gl.DEPTH_TEST);
+  flushShapes(allShapes);
+  gl.enable(gl.DEPTH_TEST);
+  cam = kept;
+  glassShapes.forEach((q, i) => q.n = queued[i]);
+  for (const q of allShapes) q.n = 0;
+  nyWords = [];
+}
+function drawFireworks(I) {
+  if (!cam) return;
+  nyWords = [];
+  const cx = cam.x + cam.fx * 125, cz = cam.z + cam.fz * 125, rx = -cam.fz, rz = cam.fx;
+  const spark = (side, y, depth, size, color) =>
+    box(I, cx + rx * side + cam.fx * depth, y, cz + rz * side + cam.fz * depth, size, size, size, color + "@23");
+  for (let slot = 0; slot < 6; slot++) {
+    const T = 3.4, time = clock + slot * 0.57, n = Math.floor(time / T), t = time - n * T, seed = n * 7 + slot * 131;
+    const side = (nyRandom(seed) - 0.5) * 95, top = 24 + nyRandom(seed + 1) * 20, color = NY_COLORS[Math.floor(nyRandom(seed + 2) * NY_COLORS.length)];
+    if (t < 0.75) {                                   // রকেট উপরে উঠছে
+      for (let i = 0; i < 5; i++) { const k = Math.max(0, t - i * 0.05) / 0.75; spark(side, 3 + (top - 3) * (1 - (1 - k) * (1 - k)), 0, 0.75 - i * 0.07, "#ffd9a0"); }
+      continue;
+    }
+    const u = t - 0.75;
+    if (nyHeard[slot] !== n && u < 0.3) {
+      nyHeard[slot] = n;
+      if (state === "playing") { tone(110, 0, 0.35, "sine", 0.07, 45); tone(900, 0.05, 0.08, "square", 0.012, 300); }
+    }
+    if (u > 2.0) continue;
+    const radius = (9 + nyRandom(seed + 3) * 6) * (1 - Math.exp(-3.2 * u)), size = Math.max(0.4, 1.15 * (1 - u / 2.2));
+    for (let i = 0; i < 40; i++) {
+      if (u > 1.3 && nyRandom(seed + i + Math.floor(clock * 12)) < 0.35) continue;      // ঝিকিমিকি
+      const up = 1 - 2 * (i + 0.5) / 40, ring = Math.sqrt(1 - up * up), a = i * 2.39996 + seed;
+      spark(side + Math.cos(a) * ring * radius, top + up * radius - u * u * 1.9, Math.sin(a) * ring * radius, size, i % 5 ? color : "#fff6d0");
+    }
+  }
+  // "2027" লেখা
+  const cycle = clock % 10, t = cycle - 1.2, show = t > 0 && t < 7;
+  if (t > -0.9 && t <= 0) for (let i = 0; i < 8; i++) {          // বড় রকেট উঠে ফেটে 2027 হয়
+    const k = Math.max(0, t + 0.9 - i * 0.05) / 0.9;
+    spark(0, 3 + 19 * (1 - (1 - k) * (1 - k)), -22, 1.3 - i * 0.12, "#ffb347");
+  }
+  if (show) {
+    const grow = 1 - Math.exp(-4 * t), fall = Math.max(0, t - 5.5) ** 2 * 3;
+    NY_DOTS.forEach((d, i) => {
+      if (t > 5 && nyRandom(i + Math.floor(clock * 14)) < 0.4) return;
+      const night = dayInfo().dark > 0.3;
+      const side = d[0] * grow, y = 22 + d[1] * grow - fall;
+      nyWords.push([cx + rx * side - cam.fx * 22, y, cz + rz * side - cam.fz * 22, (t > 5.5 ? 0.8 : 1.35) + Math.sin(clock * 9 + i) * 0.14,
+                    night ? (i % 3 ? "#ffd23f" : "#fff4c2") : (i % 3 ? "#ff1f5a" : "#ff8a00")]);
+    });
+  }
+  if (!nyBanner) { nyBanner = document.createElement("div"); nyBanner.id = "newYear"; nyBanner.textContent = "🎆 শুভ নববর্ষ ২০২৭ 🎆"; document.body.appendChild(nyBanner); }
+  const text = show && state === "playing" && messageTime <= 0;
+  if (nyBanner.classList.contains("show") !== text) nyBanner.classList.toggle("show", text);
+}
 // ===== উল্টো রাস্তা আর পুলিশের ধরা =====
 let wrongT = 0, arrest = null, camSwing = 0;
 
@@ -5000,6 +5306,7 @@ function step(dt) {
       k.x += k.vx * dt; k.y = Math.max(0.1, k.y + k.vy * dt); k.s += k.vs * dt;
     }
     sparks = sparks.filter(k => k.life > 0);
+    updateDebris(dt);
   }
   if (audio) {
     const running = soundOn && state === "playing";
@@ -5095,6 +5402,38 @@ function loop(time) {
   back1.addEventListener("click", () => show(false));
   back2.addEventListener("click", () => show(false));
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !page.hidden) show(false); });
+})();
+
+// নিচের খবর প্রতিবার নতুন
+(function rotateNews() {
+  const span = document.querySelector("#cityTicker span");
+  if (!span) return;
+  const news = [
+    "শুভ নববর্ষ ২০২৭! ঢাকার আকাশে আতশবাজি, রাস্তায় উৎসবের আমেজ",
+    "ফার্মগেট মোড়ে সকাল থেকে গাড়ির চাপ, চালকদের ধীরে চলার অনুরোধ",
+    "গুলিস্তানে ফুটপাত থেকে দোকান সরাতে অভিযান",
+    "স্পিড ব্রেকারে গতি কমান, নইলে CNG লাফিয়ে উঠবে",
+    "ট্রাফিক পুলিশ: লাল বাতিতে থামুন, উল্টো পথে যাবেন না",
+    "নতুন বছরে যাত্রীদের সঙ্গে ভালো ব্যবহারের শপথ নিলেন CNG চালকরা",
+    "মতিঝিলে অফিস ছুটির পর যানজট বাড়ার আশঙ্কা",
+    "ধানমন্ডি লেকের পাড়ে ভিড় জমাচ্ছেন নগরবাসী",
+    "আবহাওয়া: ভোরে হালকা কুয়াশা, দিনে রোদ থাকতে পারে",
+    "রাতে গাড়ি চালানোর সময় হেডলাইট জ্বালিয়ে রাখুন",
+    "পুরান ঢাকায় পিঠা মেলা, সন্ধ্যায় মানুষের ঢল",
+    "ফ্লাইওভারের নিচে রাস্তা পরিষ্কারের কাজ শুরু",
+    "বই উৎসব: নতুন বই হাতে বাড়ি ফিরছে শিশুরা",
+    "কারওয়ান বাজারে ভোর থেকে সবজির ট্রাকের সারি",
+    "গ্যাস পাম্পে লম্বা লাইন, আগেভাগে CNG ভরে নিন",
+    "শাহবাগে ফুলের দোকানে নতুন বছরের ভিড়"
+  ];
+  let order = [], last = 0;
+  const next = () => {
+    if (!order.length) order = news.map((_, i) => i).filter(i => i !== last).sort(() => Math.random() - 0.5);
+    last = order.shift();
+    span.textContent = news[last];
+  };
+  span.textContent = news[0];
+  span.addEventListener("animationiteration", next);
 })();
 reset();
 drawHud();
