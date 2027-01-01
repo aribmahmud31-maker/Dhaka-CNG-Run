@@ -601,7 +601,7 @@ body.menu-open #newYear { display:none; }
 <p>▲ চেপে রাখলে চলবে, ◀ ▶ দিয়ে যেদিকে খুশি যাও।<br/>▼ থামায়, থেমে থাকলে পেছনে যায়।</p>
 <p>হলুদ ঝলমলে পয়েন্টে CNG পুরো থামিয়ে ০.৭ সেকেন্ড থাকলে যাত্রী উঠবে। সবুজ ঝলমলে CNG পাম্পে গাড়ি থামিয়ে রাখলে ৪ সেকেন্ডে নিজে থেকেই গ্যাস ভরবে।</p>
 <p>ছোট গাড়ি, CNG, বাইক, সাইকেল ও রিকশা ধাক্কা দিয়ে নষ্ট করতে পারবে। বাস বা ট্রাকে ধাক্কা লাগলে গেম ওভার। স্পিড ব্রেকারে গতি কমিয়ে চালাও।</p>
-<p class="menu-feature">চার রাস্তার মোড়ে সিগন্যাল দেখো। লাল সিগন্যাল ভেঙে পুলিশের সামনে গেলে পুলিশ বাইকে পিছু নেবে। তখন ← → বাটন দ্রুত পালা করে চাপলে পুলিশকে ফাঁকি দিতে পারবে; না পারলে ধরে ফেলবে। রাতের বেলায় 💡 চাপলে হেডলাইট জ্বলবে।</p>
+<p class="menu-feature">চার রাস্তার মোড়ে সিগন্যাল দেখো। লাল সিগন্যাল ভেঙে পুলিশের সামনে গেলে পুলিশ বাইকে পিছু নেবে। তখন ← → বাটন দ্রুত পালা করে চাপলে পুলিশকে ফাঁকি দিতে পারবে; না পারলে ধরে ফেলবে। রাতের বেলায় 💡 চাপলে হেডলাইট জ্বলবে। <b>পুলিশ একবার ধরে ফেললেই খেলা শেষ।</b></p>
 <p>⚡ টান বাটন ধরে রাখলে সবসময় সামনের দিকে Boost হবে; ছেড়ে দিলে বন্ধ। টান দিলে গ্যাস দ্রুত শেষ হবে। চার রাস্তার মোড়ে ← → দিয়ে ঘুরে পাশের রাস্তায় যেতে পারবে। পুলিশের হাতের সিগন্যাল/লাল-হলুদ আলো অমান্য করলে পুলিশ পিছু নেবে—← → পালা করে চাপো। স্পিড ব্রেকার কম আছে: স্বাভাবিক গতিতে হালকা বাউন্স, টান দিয়ে উঠলে CNG উল্টে যাবে। কিবোর্ড: অ্যারো দিয়ে চালাও, Shift ধরে রাখলে টান, G = গ্যাস, H = হর্ন, P = বিরতি। প্রতিবার গেম শুরুতে সময় আলাদা হতে পারে।</p>
 <p>🚨 পটকা পল্টু নামে এক বাইক-ছিনতাইকারী আসার আগে সতর্কবার্তা দেখাবে, তারপর পিছন থেকে ধাওয়া করবে। গাড়ি চালিয়ে গতি ধরে রাখো—ধীরে চালালে বা ব্রেক করলে সে কাছে এসে কিছু টাকা নিয়ে পালাবে।</p>
 <p>📷 ক্যামেরা বাটনে পেছন, সামনে ও চালকের চোখ—এই ৩টি ভিউ বদলাবে। FPS বাটনে ৬০ বা ৩০ FPS লক্ষ্য বেছে নিতে পারবে; আসল FPS ফোনের ক্ষমতার ওপর নির্ভর করবে।</p>
@@ -839,7 +839,7 @@ const MAIN = compile(`
   }
   // ভাঙা রাস্তা: ধনাত্মক মানে পিচ উঠে গেছে
   float broken(vec2 p) {
-    return noise(p * vec2(0.23, 0.15)) * 0.62 + noise(p * 0.55 + 19.0) * 0.27 + noise(p * 1.7 + 5.0) * 0.11 + (noise(p * 5.5 + 9.0) - 0.5) * 0.05 - 0.555;
+    return noise(p * vec2(0.23, 0.15)) * 0.62 + noise(p * 0.55 + 19.0) * 0.27 + noise(p * 1.7 + 5.0) * 0.11 + (noise(p * 5.5 + 9.0) - 0.5) * 0.05 - 0.740;
   }
   vec3 gravel(vec2 p, float detail) {                 // খোয়া আর ধুলা
     vec3 c = mix(vec3(0.41, 0.36, 0.29), vec3(0.63, 0.59, 0.51), noise(p * 0.8 + 3.0) * 0.65 + noise(p * 2.7) * 0.35);
@@ -896,7 +896,7 @@ const MAIN = compile(`
         base *= 1.0 - step(abs(fract(g.y / 23.7) - 0.5), 0.0035) * 0.30 * detail;                  // পিচের জোড়া
       }
       float hole = broken(g);
-      base = mix(base, vec3(0.47, 0.42, 0.33), smoothstep(-0.16, 0.0, hole) * noise(g * 1.3 + 51.0) * 0.55);   // চারপাশে ছড়ানো ধুলা
+      base = mix(base, vec3(0.47, 0.42, 0.33), smoothstep(-0.07, 0.0, hole) * noise(g * 1.3 + 51.0) * 0.45);   // চারপাশে ছড়ানো ধুলা
       if (hole > -0.05) {
         float inside = smoothstep(0.0, 0.012, hole);
         base = mix(base, vec3(0.15, 0.13, 0.11), smoothstep(-0.05, 0.0, hole) * (1.0 - inside) * 0.75);   // ভাঙা কিনারা
@@ -1463,7 +1463,7 @@ function noiseAt(x, y) {
   const a = (ix & 255), b = (ix + 1) & 255, c = (iy & 255) * 256, d = ((iy + 1) & 255) * 256;
   return ((noiseData[c+a] * (1-fx) + noiseData[c+b] * fx) * (1-fy) + (noiseData[d+a] * (1-fx) + noiseData[d+b] * fx) * fy) / 255;
 }
-const brokenAt = (x, y) => noiseAt(x * 0.23, y * 0.15) * 0.62 + noiseAt(x * 0.55 + 19, y * 0.55 + 19) * 0.27 + noiseAt(x * 1.7 + 5, y * 1.7 + 5) * 0.11 + (noiseAt(x * 5.5 + 9, y * 5.5 + 9) - 0.5) * 0.05 - 0.555;
+const brokenAt = (x, y) => noiseAt(x * 0.23, y * 0.15) * 0.62 + noiseAt(x * 0.55 + 19, y * 0.55 + 19) * 0.27 + noiseAt(x * 1.7 + 5, y * 1.7 + 5) * 0.11 + (noiseAt(x * 5.5 + 9, y * 5.5 + 9) - 0.5) * 0.05 - 0.740;
 
 // ===== সমতল শহুরে রাস্তা: কোনো ফ্লাইওভার নেই =====
 // ===== খেলার অবস্থা =====
@@ -3208,7 +3208,7 @@ function updatePoliceChase(dt, previousS) {
   if (enteringJunction && !policeChecked.has(idx)) policeChecked.add(idx);
   if (!policeChase && enteringJunction && Math.abs(P.v)>3 && idx%2===0 && signalFor(js)==="red") {
     policeChase={ gap:10.5, time:0, escape:0, lastDirection:0, lastFlip:-10, x:P.x-3, grabTime:0 };
-    say("লাল সিগন্যাল ভেঙেছ! ট্রাফিক পুলিশ দৌড়ে পিছু নিয়েছে—← → পালা করে চাপো!",4.2);
+    say("লাল সিগন্যাল ভেঙেছ! পুলিশ ধরলেই শেষ—ধরার আগে ← → পালা করে চাপো!",4.2);
     shout("পুলিশ পিছু নিয়েছে!");
     tone(520,0,0.18,"square",0.09,760);
   }
@@ -3242,7 +3242,7 @@ function updatePoliceChase(dt, previousS) {
     [520,680,820].forEach((f,i)=>tone(f,i*0.08,0.14,"triangle",0.07));
     return;
   }
-  if (c.grabTime > 4.2) startArrest();
+  if (grabbing) startArrest();
 }
 // ধাক্কা খাওয়া মানুষগুলো হাঁটে না: ধাক্কা সামলে দৌড়ে CNGর পেছনে আসে।
 function updateChasers(dt) {
@@ -4952,7 +4952,7 @@ function updateWrongWay(dt, previousS) {
   if (wrongT > 5) {
     wrongT = 0;
     policeChase = { gap: 15, time: 0, escape: 0, lastDirection: 0, lastFlip: -10, x: P.x - 3, grabTime: 0 };
-    say("উল্টো রাস্তায় গেছ! পুলিশ পিছু নিয়েছে—← → পালা করে চাপো!", 4.2);
+    say("উল্টো রাস্তায় গেছ! পুলিশ ধরলেই শেষ—ধরার আগে ← → পালা করে চাপো!", 4.2);
     shout("পুলিশ পিছু নিয়েছে!");
     tone(520, 0, 0.18, "square", 0.09, 760);
   }
@@ -4975,6 +4975,7 @@ function drawPoliceBike(I, f, r, turn, rider) {
 function startArrest() {
   policeChase = null;
   state = "arrest";
+  lives = 0;
   arrest = { t: 0, step: 0, v: P.v };
   releaseAll();
   hideActionPanel();
@@ -4995,7 +4996,7 @@ function updateArrest(dt) {
   once(1.6, 1, () => { shout("থামো!"); [0, 0.18, 0.36].forEach(d => tone(2300, d, 0.14, "square", 0.07)); });
   once(2.8, 2, () => { shout("নামো!"); say("পুলিশ: “লাইসেন্স কোথায়?”", 1.6); smash(0.2, 0.4, 900); shakeTime = 0.3; });
   once(4.3, 3, () => { shout("চলো থানায়!"); siren(); });
-  if (t > 6) { arrest = null; camSwing = 0; gameOver("ট্রাফিক পুলিশ CNG ধরে ফেলেছে!"); }
+  if (t > 6) { arrest = null; camSwing = 0; gameOver("ট্রাফিক পুলিশ ধরে ফেলেছে—তুমি শেষ!"); }
 }
 function drawArrest(I) {
   if (!arrest) return;
