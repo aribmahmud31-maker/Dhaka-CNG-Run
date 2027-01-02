@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" name="viewport"/>
-<title>ঢাকা CNG Run</title>
+<title>মামা, যাবেন?</title>
 <style>
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #9bb8c4; }
   body { font-family: system-ui, sans-serif; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -573,7 +573,7 @@ html body #big { top:21% !important; font-size:clamp(17px,3.8vw,30px) !important
 <div hidden="" id="rotateNotice"><div class="rotate-card"><div class="rotate-icon">↻</div><h2>Landscape / Large Mode</h2><p>গেমটি বড় স্ক্রিনে খেলার জন্য তৈরি। ফোনটি আড়াআড়ি করে ধরো।</p></div></div>
 <div class="screen" id="loadingScreen">
 <div id="loadingMark">🛺</div>
-<h1>ঢাকা CNG Run</h1>
+<h1>মামা, যাবেন?</h1>
 <p>ঢাকা শহর তৈরি হচ্ছে…</p>
 <div id="loadTrack"><div id="loadFill"></div></div>
 <p id="loadPercent">লোড হচ্ছে ০%</p>
@@ -596,7 +596,7 @@ html body #big { top:21% !important; font-size:clamp(17px,3.8vw,30px) !important
 <button class="btn" id="brakeButton">▼<small>ব্রেক/পেছনে</small></button>
 </div>
 <div class="screen" hidden="" id="startScreen">
-<h1>ঢাকা CNG Run</h1>
+<h1>মামা, যাবেন?</h1>
 <div class="menu-kicker">BANGLA CITY DRIVING • 3D</div>
 <p>ঢাকার বড় রাস্তা, চার রাস্তার মোড়, দোকানপাট ও ব্যস্ত ট্রাফিক—এবার তুমি চালাবে CNG।</p>
 <p>▲ চেপে রাখলে চলবে, ◀ ▶ দিয়ে যেদিকে খুশি যাও।<br/>▼ থামায়, থেমে থাকলে পেছনে যায়।</p>
@@ -840,7 +840,7 @@ const MAIN = compile(`
   }
   // ভাঙা রাস্তা: ধনাত্মক মানে পিচ উঠে গেছে
   float broken(vec2 p) {
-    return noise(p * vec2(0.23, 0.15)) * 0.62 + noise(p * 0.55 + 19.0) * 0.27 + noise(p * 1.7 + 5.0) * 0.11 + (noise(p * 5.5 + 9.0) - 0.5) * 0.05 - 0.775;
+    return noise(p * vec2(0.23, 0.15)) * 0.62 + noise(p * 0.55 + 19.0) * 0.27 + noise(p * 1.7 + 5.0) * 0.11 + (noise(p * 5.5 + 9.0) - 0.5) * 0.05 - 0.840;
   }
   vec3 gravel(vec2 p, float detail) {                 // খোয়া আর ধুলা
     vec3 c = mix(vec3(0.41, 0.36, 0.29), vec3(0.63, 0.59, 0.51), noise(p * 0.8 + 3.0) * 0.65 + noise(p * 2.7) * 0.35);
@@ -1477,7 +1477,7 @@ function noiseAt(x, y) {
   const a = (ix & 255), b = (ix + 1) & 255, c = (iy & 255) * 256, d = ((iy + 1) & 255) * 256;
   return ((noiseData[c+a] * (1-fx) + noiseData[c+b] * fx) * (1-fy) + (noiseData[d+a] * (1-fx) + noiseData[d+b] * fx) * fy) / 255;
 }
-const brokenAt = (x, y) => noiseAt(x * 0.23, y * 0.15) * 0.62 + noiseAt(x * 0.55 + 19, y * 0.55 + 19) * 0.27 + noiseAt(x * 1.7 + 5, y * 1.7 + 5) * 0.11 + (noiseAt(x * 5.5 + 9, y * 5.5 + 9) - 0.5) * 0.05 - 0.775;
+const brokenAt = (x, y) => noiseAt(x * 0.23, y * 0.15) * 0.62 + noiseAt(x * 0.55 + 19, y * 0.55 + 19) * 0.27 + noiseAt(x * 1.7 + 5, y * 1.7 + 5) * 0.11 + (noiseAt(x * 5.5 + 9, y * 5.5 + 9) - 0.5) * 0.05 - 0.840;
 
 // ===== সমতল শহুরে রাস্তা: কোনো ফ্লাইওভার নেই =====
 // ===== খেলার অবস্থা =====
@@ -1544,7 +1544,7 @@ function roadDamageSample(grid, side) {
     width: 1.45 + c * 0.95,
     len: 2.4 + d * 2.35,
     // A few genuine potholes, a moderate amount of old repair work, and fine cracks.
-    kind: e < 0.07 ? "hole" : e < 0.22 ? "patch" : e < 0.42 ? "crack" : "none",
+    kind: e < 0.03 ? "hole" : e < 0.09 ? "patch" : e < 0.20 ? "crack" : "none",
     branch: f
   };
 }
@@ -2935,7 +2935,7 @@ function update(dt) {
 
   if (P.robberCooldown > 0) P.robberCooldown -= dt;
   const steerInput = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-  P.smoothSteer = (P.smoothSteer || 0) + (steerInput - (P.smoothSteer || 0)) * Math.min(1, dt * 14);
+  P.smoothSteer = (P.smoothSteer || 0) + (steerInput - (P.smoothSteer || 0)) * Math.min(1, dt * 30);
   const dir = P.smoothSteer;
   const oldX = P.x, oldS = P.s;
   const steeringPower = clamp(Math.abs(P.v) / 7, 0, 1);
@@ -2945,6 +2945,10 @@ function update(dt) {
   // Real 2D world movement: forward/reverse follows the CNG's nose, not a sideways lane slider.
   let nextX = P.x + Math.sin(P.heading) * P.v * dt;
   let nextS = P.s + Math.cos(P.heading) * P.v * dt;
+  // বাটন চাপার সাথে সাথেই পাশে সরে (ঘোরার অপেক্ষা করতে হয় না)
+  const slide = dir * 4.2 * steeringPower * dt;
+  nextX += Math.cos(P.heading) * slide;
+  nextS -= Math.sin(P.heading) * slide;
   const junction = isJunction(P.s) || isJunction(nextS);
   const headingAcross = Math.abs(Math.sin(P.heading)) > 0.58;
   if (junction && (headingAcross || P.crossStreet)) {
@@ -2998,7 +3002,7 @@ function update(dt) {
       break;
     }
   }
-  P.tilt += (dir * steeringPower - P.tilt) * Math.min(1, dt * 5.5);
+  P.tilt += (dir * steeringPower - P.tilt) * Math.min(1, dt * 11);
   const distanceTravelled = Math.hypot(P.x - oldX, P.s - oldS);
   if (!trip) passengerWait -= distanceTravelled;
   else if (trip.strayed) {
@@ -4382,9 +4386,15 @@ function drawWorld() {
   }
   // মাথার ওপরের ফ্লাইওভার
   const flyoverAt = ss => { const q = ((ss % 1100) + 1100) % 1100; return q > 300 && q < 790; };
-  for (let ss = Math.floor((P.s - 182) / 14) * 14; ss < P.s + 200; ss += 14) {
+  for (let ss = Math.floor((P.s - 182) / 14) * 14; ss < P.s + 480; ss += 14) {
     if (!flyoverAt(ss)) continue;
     const z = P.s - ss;
+    if (ss - P.s > 190) {                                // দূরের অংশ সাদামাটা, তবু আগে থেকেই দাঁড়িয়ে থাকে
+      box(I, 0, 12.3, z, 13.8, 1.6, 14.05, "#a09f97@8");
+      for (const side of [-1, 1]) box(I, side * 6.75, 13.55, z, 0.45, 1.0, 14.05, "#b9b6ac@8");
+      if (Math.abs(ss - Math.round(ss / 28) * 28) < 7 && !isJunction(ss)) cyl(I, 0, 5.75, z, 1.35, 11.5, 1.35, "#a5a39a@8");
+      continue;
+    }
     box(I, 0, 12.3, z, 12.0, 1.0, 14.05, "#a09f97@8");
     soft(I, 0, 11.6, z, 6.0, 0.9, 14.05, "#8d8c85@8");
     box(I, 0, 12.95, z, 13.8, 0.30, 14.05, "#b4b2a8@8");
