@@ -544,6 +544,7 @@ html body #helpScreen { z-index:19; padding:10px; }
 #newYear { position:fixed; left:50%; top:11.5%; transform:translateX(-50%); z-index:6; pointer-events:none; white-space:nowrap; padding:4px 16px; border-radius:20px; background:rgba(20,8,40,.55); color:#ffe27a; font-weight:700; font-size:clamp(13px,2.4vw,20px); text-shadow:0 0 10px #ff9a2e; opacity:0; transition:opacity .5s; }
 #newYear.show { opacity:1; }
 body.menu-open #newYear { display:none; }
+html body #big { top:21% !important; font-size:clamp(17px,3.8vw,30px) !important; -webkit-text-stroke:0; text-shadow:1px 1px 0 #7f0000, -1px -1px 0 #7f0000, 1px -1px 0 #7f0000, -1px 1px 0 #7f0000; }
 </style>
 </head>
 <body>
@@ -839,7 +840,7 @@ const MAIN = compile(`
   }
   // ভাঙা রাস্তা: ধনাত্মক মানে পিচ উঠে গেছে
   float broken(vec2 p) {
-    return noise(p * vec2(0.23, 0.15)) * 0.62 + noise(p * 0.55 + 19.0) * 0.27 + noise(p * 1.7 + 5.0) * 0.11 + (noise(p * 5.5 + 9.0) - 0.5) * 0.05 - 0.740;
+    return noise(p * vec2(0.23, 0.15)) * 0.62 + noise(p * 0.55 + 19.0) * 0.27 + noise(p * 1.7 + 5.0) * 0.11 + (noise(p * 5.5 + 9.0) - 0.5) * 0.05 - 0.775;
   }
   vec3 gravel(vec2 p, float detail) {                 // খোয়া আর ধুলা
     vec3 c = mix(vec3(0.41, 0.36, 0.29), vec3(0.63, 0.59, 0.51), noise(p * 0.8 + 3.0) * 0.65 + noise(p * 2.7) * 0.35);
@@ -939,6 +940,8 @@ const MAIN = compile(`
     } else if (mat == 9) {                // পাতা
       float a = noise(vec2(vWorld.x + g.y * 0.7, vWorld.y + g.y * 0.3) * 5.5);
       base *= 0.62 + a * 0.76;
+      float b = noise(vec2(vWorld.x - vWorld.z * 0.6, vWorld.y * 1.3 + vWorld.z * 0.5) * 13.0) - 0.5;
+      base *= 1.0 + b * 0.85 * detail;
       base.r += max(0.0, a - 0.65) * 0.18;
     } else if (mat == 4) {                // কাচ
       reflectivity = 0.50; spec = 0.9; gloss = 90.0;
@@ -1081,6 +1084,7 @@ const SKY = compile(`
     vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return texture2D(noiseTex, (i + f + 0.5) / 256.0).r;
   }
+  float fbm(vec2 p) { return noise(p) * 0.53 + noise(p * 2.3) * 0.27 + noise(p * 5.1) * 0.13 + noise(p * 11.0) * 0.07; }
   void main() {
     vec3 d = normalize(fwd + right * v.x * tanHalf.x + upv * v.y * tanHalf.y);
     float h = max(d.y, 0.0);
@@ -1089,13 +1093,23 @@ const SKY = compile(`
     col += sunTint * (pow(s, 900.0) * 1.4 + pow(s, 30.0) * 0.22 + pow(s, 4.0) * 0.08) * (1.0 - night * 0.7);
     if (d.y > 0.015) {
       vec2 p = d.xz / (d.y + 0.12) * 1.4 + vec2(clockT * 0.006, 0.0);
-      float n = noise(p) * 0.55 + noise(p * 2.3) * 0.28 + noise(p * 5.1) * 0.12 + noise(p * 11.0) * 0.05;
-      float c = smoothstep(0.50, 0.78, n) * smoothstep(0.015, 0.16, d.y);
-      col = mix(col, cloudColor * (0.90 + 0.22 * noise(p * 3.7)), c * 0.85);
+      float n = fbm(p);
+      float c = smoothstep(0.49, 0.74, n) * smoothstep(0.015, 0.16, d.y);
+      float lit = clamp((n - fbm(p + sunDir.xz * 0.16)) * 4.5 + 0.55, 0.0, 1.0);      // সূর্যের দিক উজ্জ্বল, তলায় ছায়া
+      float wisp = smoothstep(0.52, 0.86, noise(p * vec2(0.7, 3.4) + 40.0) * 0.65 + noise(p * vec2(2.1, 8.0)) * 0.35) * smoothstep(0.08, 0.35, d.y);
+      col = mix(col, cloudColor, wisp * 0.30);
+      col = mix(col, cloudColor * (0.70 + 0.46 * lit), c * 0.92);
       if (night > 0.5) {
         vec2 sp = floor(d.xz / (d.y + 0.6) * 170.0);
         col += vec3(step(0.9965, hash(sp))) * (1.0 - c) * (night - 0.5) * 1.4 * smoothstep(0.05, 0.3, d.y);
       }
+    }
+    col = mix(col, fogColor * 1.03, exp(-h * 16.0) * 0.55);
+    if (night > 0.5) {                                    // চাঁদ
+      float m = dot(d, normalize(vec3(-0.30, 0.20, -0.93)));
+      float disc = smoothstep(0.99978, 0.99985, m);
+      col = mix(col, vec3(0.93, 0.93, 0.86) * (0.82 + noise(d.xy * 260.0) * 0.28), disc * (night - 0.5) * 2.0);
+      col += vec3(0.30, 0.34, 0.45) * pow(max(m, 0.0), 900.0) * (night - 0.5) * 0.5;
     }
     gl_FragColor = vec4(col, 1.0);
   }`);
@@ -1463,7 +1477,7 @@ function noiseAt(x, y) {
   const a = (ix & 255), b = (ix + 1) & 255, c = (iy & 255) * 256, d = ((iy + 1) & 255) * 256;
   return ((noiseData[c+a] * (1-fx) + noiseData[c+b] * fx) * (1-fy) + (noiseData[d+a] * (1-fx) + noiseData[d+b] * fx) * fy) / 255;
 }
-const brokenAt = (x, y) => noiseAt(x * 0.23, y * 0.15) * 0.62 + noiseAt(x * 0.55 + 19, y * 0.55 + 19) * 0.27 + noiseAt(x * 1.7 + 5, y * 1.7 + 5) * 0.11 + (noiseAt(x * 5.5 + 9, y * 5.5 + 9) - 0.5) * 0.05 - 0.740;
+const brokenAt = (x, y) => noiseAt(x * 0.23, y * 0.15) * 0.62 + noiseAt(x * 0.55 + 19, y * 0.55 + 19) * 0.27 + noiseAt(x * 1.7 + 5, y * 1.7 + 5) * 0.11 + (noiseAt(x * 5.5 + 9, y * 5.5 + 9) - 0.5) * 0.05 - 0.775;
 
 // ===== সমতল শহুরে রাস্তা: কোনো ফ্লাইওভার নেই =====
 // ===== খেলার অবস্থা =====
@@ -1530,7 +1544,7 @@ function roadDamageSample(grid, side) {
     width: 1.45 + c * 0.95,
     len: 2.4 + d * 2.35,
     // A few genuine potholes, a moderate amount of old repair work, and fine cracks.
-    kind: e < 0.27 ? "hole" : e < 0.76 ? "patch" : "crack",
+    kind: e < 0.07 ? "hole" : e < 0.22 ? "patch" : e < 0.42 ? "crack" : "none",
     branch: f
   };
 }
@@ -1628,7 +1642,7 @@ function drawRoadDamage(R, ps, near, far, crossAt) {
           box(R, px - side * w * 0.45, 0.009, z - d * 0.10,
             0.018, 0.003, d * 0.38, "#303233");
         }
-      } else {
+      } else if (q.kind === "crack") {
         // Sparse, fine surface cracks rather than deep black trenches.
         const cx = side * (5.0 + r1 * 15.0);
         const length = 1.4 + r2 * 1.9;
@@ -1823,8 +1837,12 @@ function pauseGameSounds(finishPunch = false) {
   }
 }
 
+const voicePlaying = () => !roadBumpSound.paused || !planAudio.paused;
+let wasOnBroken = false, passengerWait = 0;
 function playRoadBumpSound() {
-  if (!soundOn || state !== "playing") return;
+  if (!soundOn || state !== "playing" || voicePlaying()) return;
+  if (lastSoundVariantIndex["road-bump"] === undefined) lastSoundVariantIndex["road-bump"] = 1;   // প্রথমে "উন্নয়ন", তারপর "plan"
+
   playRandomSoundOnChannel("road-bump", roadBumpVariants, 0.84);
 }
 function playSpeedBreakerSound() {
@@ -1907,7 +1925,7 @@ function newCar(from, to) {
 }
 
 function newPerson(from, to) {
-  const passenger = Math.random() < 0.006;
+  const passenger = false;
   const side = passenger ? (P.roadSide || -1) : pick([-1, 1]);
   const roadWalker = !passenger && Math.random() < 0.34;
   const x = passenger
@@ -1946,6 +1964,7 @@ function reset() {
   stations = [];
   sparks = [];
   debris = [];
+  passengerWait = 600; wasOnBroken = false;
   hideActionPanel();
   jamZones = [P.s + 145, P.s + 610, P.s + 1080];
   nextJam = P.s + 1540;
@@ -2253,9 +2272,10 @@ function updateGasRefill(dt) {
 function ensureWorldServicePoints() {
   if (!P || !Array.isArray(people) || !Array.isArray(stations)) return;
   if (isSharedWorldFollower()) return;
-  const hasPassengerAhead = !!trip || people.some(m => m && m.passenger && !m.hit && m.s > P.s - 10 && m.s < P.s + 520);
+  const hasPassengerAhead = !!trip || passengerWait > 0 || people.some(m => m && m.passenger && !m.hit && m.s > P.s - 10 && m.s < P.s + 520);
   if (!hasPassengerAhead) {
     const side = P.roadSide || -1;
+    passengerWait = rand(800, 1300);
     const passenger = newPerson(300, 420);
     Object.assign(passenger, {
       s: P.s + 330 + roadHash01(Math.floor(P.s / 36) + 901) * 120,
@@ -2538,7 +2558,7 @@ function switchRoad() {
   while (cars.length < TRAFFIC) cars.push(newCar(120, 230));
   people = newPeople;
   while (people.length < PEOPLE) people.push(newPerson(90, 170));
-  if (!trip && Math.random() < 0.3) people.push(newPerson(140, 220));
+  if (!trip && passengerWait <= 0 && Math.random() < 0.2) people.push(newPerson(140, 220));
   if (!trip && people.length > PEOPLE) people[people.length - 1] = Object.assign(people[people.length - 1], { passenger: true, x: P.roadSide * (ROAD_EDGE - 4.0), side: P.roadSide, walk: 0, cross: 0, roadWalker: false, shirt: "#ffeb3b" });
   sideLife = { [n]: { cars: oldCars, people: oldPeople } };
 
@@ -2611,6 +2631,7 @@ function newRoute() {
 }
 
 function beginSecondRouteLeg() {
+  if (trip) trip.strayed = 0;
   if (!trip || !trip.secondTurn) { startDrop(); return; }
   const travel = Math.cos(P.heading || 0) >= 0 ? 1 : -1;
   const first = travel > 0
@@ -2625,6 +2646,7 @@ function beginSecondRouteLeg() {
 }
 
 function startDrop() {
+  trip.strayed = 0;
   trip.stage = "drop";
   trip.travel = Math.cos(P.heading || 0) >= 0 ? 1 : -1;
   trip.drop = { s: junctionCenter(trip.T) + trip.travel * (trip.dropOffset || rand(320, 470)), x: (trip.dropSide || 1) * (ROAD_EDGE - 4.8), side: trip.dropSide || 1 };
@@ -2640,7 +2662,7 @@ function updateRoute() {
       if (trip.turn === "S") {
         if (trip.stage === "go" && trip.secondTurn) beginSecondRouteLeg();
         else startDrop();
-      } else wrongWay("মোড়ে না ঘুরে সোজা চলে গেছ!");
+      } else replan();
     }
     return;
   }
@@ -2651,9 +2673,13 @@ function updateRoute() {
   if (insideDropBay && Math.abs(P.v) < 0.6) {
     const reward = FARE + TRIP_BONUS;
     trip = null; trips++; earn(reward); bell();
+    passengerWait = rand(600, 900);
     shout("+" + taka(reward));
     say("যাত্রী খুশি হয়ে নেমে গেছে!", 2.5);
-  } else if (ahead < -22) wrongWay("নামার জায়গা পার হয়ে গেছ!");
+  } else if (ahead < -22 && !trip.strayed) {
+    trip.strayed = 1;
+    say("নামার জায়গা পার হয়ে গেছ—ঘুরে আসো", 3);
+  }
 }
 
 // মোড় ঘোরার সময় মিলিয়ে দেখা
@@ -2664,12 +2690,23 @@ function routeTurned(dir, n) {
   if ((trip.stage === "go" || trip.stage === "go2") && n === trip.T && turned === trip.turn) {
     if (trip.stage === "go" && trip.secondTurn) beginSecondRouteLeg();
     else startDrop();
-  } else wrongWay("ভুল রাস্তায় ঢুকেছ!");
+  } else replan();
 }
 
+// ভুল মোড় নিলে GPS নতুন রাস্তা দেখায়
+function replan() {
+  const travel = Math.cos(P.heading || 0) >= 0 ? 1 : -1;
+  trip.travel = P.approach = travel;
+  trip.T = travel > 0 ? Math.ceil((P.s + CROSS_HALF - JUNCTION_OFFSET) / JUNCTION_SPACING)
+                      : Math.floor((P.s - CROSS_HALF - JUNCTION_OFFSET) / JUNCTION_SPACING);
+  trip.stage = "go"; trip.turn = pick(["L", "R"]); trip.secondTurn = null; trip.drop = null; trip.dropOffset = rand(220, 320);
+  trip.strayed = trip.strayed || 1;
+  say("ভুল রাস্তা! GPS নতুন রাস্তা দেখাচ্ছে", 3);
+}
 // ভুল জায়গায় নিলে যাত্রী নেমে মারে
 function wrongWay(reason) {
   trip = null;
+  passengerWait = rand(600, 900);
   state = "beaten";
   beaten = { t: 0, hits: 0 };
   playPunchSound();
@@ -2963,6 +3000,13 @@ function update(dt) {
   }
   P.tilt += (dir * steeringPower - P.tilt) * Math.min(1, dt * 5.5);
   const distanceTravelled = Math.hypot(P.x - oldX, P.s - oldS);
+  if (!trip) passengerWait -= distanceTravelled;
+  else if (trip.strayed) {
+    const before = trip.strayed;
+    trip.strayed += distanceTravelled;
+    if (before <= 450 && trip.strayed > 450) say("যাত্রী: “কই নিয়া যাইতেছেন ভাই?”", 3);
+    if (trip.strayed > 900) { wrongWay("অনেক দূরে ভুল রাস্তায় নিয়ে গেছ!"); return; }
+  }
   // Repeat long Dhaka-style congestion pockets at irregular intervals.
   if (!sharedFollower) {
     if (nextJam - P.s < 230) {
@@ -3167,6 +3211,10 @@ function update(dt) {
     }
   }
   potholes = potholes.filter(r => r.s + (r.len || 32) / 2 > P.s - 18);
+  // ভাঙা রাস্তায় ঢুকলে দুই ভয়েস পালা করে
+  const onBroken = Math.abs(P.v) > 2.5 && Math.abs(P.x) < ROAD_EDGE && brokenAt(P.x, junctionCenter(junctionIndex(P.s)) - P.s) > 0.0;
+  if (onBroken && !wasOnBroken && roadSoundWait <= 0 && !voicePlaying()) { playRoadBumpSound(); roadSoundWait = 1.2; }
+  wasOnBroken = onBroken;
 
   if (!sharedFollower) updateRobber(dt);
   updateChasers(dt);
@@ -3364,6 +3412,11 @@ function drawHuman(M, shirtColor, swing, waving, o) {
     if (!woman) { box(B, 0, 0.31, -0.147 - breathe / 2, 0.028, 0.44, 0.012, "#e8e2d4@11"); for (const sd of [-1, 1]) box(B, sd * 0.055, 0.57, -0.125, 0.09, 0.045, 0.04, "#e8e2d4@11", 0, sd * 0.55); }
     else tube(B, [-0.2, 0.55, -0.11], [0.2, 0.12, -0.16], 0.10, "#d9a441@11");
     cyl(B, 0, 0.09, 0, 0.385, 0.05, 0.27, "#231a14@12");
+    if (!woman && !o.sit && seed % 5 === 1) {                // পিঠে ব্যাগ
+      soft(B, 0, 0.33, 0.21, 0.34, 0.44, 0.17, "#2d3f55@11");
+      for (const sd of [-1, 1]) tube(B, [sd * 0.13, 0.55, 0.14], [sd * 0.15, 0.22, -0.16], 0.04, "#1c2836@11", CLOW);
+    }
+    if (lungi) { tube(B, [-0.20, 0.57, -0.13], [-0.15, 0.22, -0.18], 0.085, "#b8352c@11"); tube(B, [-0.20, 0.57, -0.13], [-0.19, 0.38, 0.16], 0.085, "#b8352c@11"); }   // কাঁধে গামছা
   }
   // --- হাত: কাঁধ, কনুই, কব্জি, আঙুল ---
   for (const side of [-1, 1]) {
@@ -3519,6 +3572,20 @@ function drawCNG(M, o) {
   if (!far) {
     for (let x = -0.6; x <= 0.61; x += 0.2) tube(M, [x, 1.30, -0.16], [x, 2.02, -0.16], 0.018, STEEL, CLOW);
     tube(M, [-0.7, 1.32, -0.16], [0.7, 1.32, -0.16], 0.04, STEEL);
+  }
+  if (!far) {
+    for (let i = -3; i <= 3; i++) tube(M, [i * 0.20, 2.302, -0.90], [i * 0.20, 2.302, 1.02], 0.022, "#102419@12", CLOW);   // ক্যানভাস ছাদের সেলাই
+    for (const s of [-1, 1]) {
+      box(M, s * 0.74, 0.30, 1.22, 0.24, 0.40, 0.025, "#101214@12", 0, 0.12);                                             // মাডফ্ল্যাপ
+      tube(M, [s * 0.70, 0.62, 1.34], [s * 0.70, 1.26, 1.30], 0.045, STEEL);                                              // পেছনের গার্ড পাইপ
+      box(M, s * 0.80, 1.20, 0.62, 0.02, 0.05, 0.14, STEEL);                                                              // দরজার হাতল
+      for (let y = 0.86; y < 0.99; y += 0.045) box(M, s * 0.757, y, 1.02, 0.012, 0.018, 0.22, "#08120d@12");              // বাতাস ঢোকার খাঁজ
+      for (const y of [0.76, 1.28]) for (const z of [-0.10, 0.68]) ball(M, s * 0.785, y, z, 0.035, 0.035, 0.035, STEEL);  // রিভেট
+    }
+    tube(M, [-0.70, 0.72, 1.34], [0.70, 0.72, 1.34], 0.035, STEEL);
+    for (let i = -4; i <= 4; i++) tube(M, [i * 0.13, 1.43, 1.195], [i * 0.13, 1.75, 1.195], 0.012, STEEL, CLOW);
+    tube(M, [0.46, 0.42, 1.05], [0.52, 0.38, 1.38], 0.085, "#4b4f52@6");                                                  // সাইলেন্সার
+    box(M, 0, 1.47, 1.262, 0.90, 0.035, 0.008, "#d9ded8@5");
   }
   soft(M, 0, 0.98, 0.72, 1.32, 0.20, 0.52, "#7a2420@11");
   soft(M, 0, 1.30, 0.98, 1.32, 0.56, 0.14, "#8d2b25@11");
@@ -3731,6 +3798,19 @@ function drawVehicle(M, c) {
     if (!D.front) box(M, 0, 0.52, front - 0.06, 0.52, 0.14, 0.012, "#ffffff@41");
     box(M, 0, 0.72, back + 0.015, 0.52, 0.14, 0.012, "#ffffff@41");
     if (far < 55 && !c.damage) drawHuman(place(M, -0.38, -0.20, 0.0), c.driverShirt || "#48404b", 0, false, { sit: true, man: true, noShadow: true, look: 0, hands: [[-0.2, 0.2, -0.45], [0.2, 0.2, -0.45]] });
+    if (far < 34) {
+      for (const s of [-1, 1]) {
+        for (const z of [-1.18, 1.18]) for (let i = -3; i <= 3; i++)                  // চাকার খিলান
+          box(M, s * 0.93, 0.70 - Math.abs(i) * Math.abs(i) * 0.022, z + i * 0.135, 0.05, 0.07, 0.16, "#14171a@12", 0, i * -0.22 * 1);
+        if (D[s < 0 ? "left" : "right"]) continue;
+        for (const z of [-0.52, 0.34, 1.02]) box(M, s * 0.924, 0.70, z, 0.008, 0.46, 0.022, "#101214");    // দরজার জোড়া
+        for (const z of [0.16, 0.86]) box(M, s * 0.932, 0.82, z, 0.025, 0.045, 0.16, "#c9d0d4@6");         // হাতল
+        box(M, s * 0.926, 0.47, 0.0, 0.03, 0.08, 1.55, "#22272a@12");
+      }
+      if (!D.front) for (const s of [-1, 1]) tube(M, [s * 0.08, 1.01, -0.76], [s * 0.52, 1.17, -0.63], 0.022, "#0e1012@12", CLOW);   // ওয়াইপার
+      tube(M, [0.55, 0.40, 1.55], [0.55, 0.40, 1.86], 0.075, "#55595c@6");
+      tube(M, [-0.55, 1.62, 0.55], [-0.58, 2.05, 0.72], 0.014, "#2a2d30@6", CLOW);
+    }
     // ভাঙা জায়গা: ভেতরের ইঞ্জিন, বাঁকা পাত, খোলা দরজার ফাঁকা
     for (const [part, z] of [["front", -1], ["back", 1]]) if (D[part]) {
       box(M, 0, 0.62, z * 1.38, 1.30, 0.36, 0.34, "#1b1e20@6");
@@ -3873,6 +3953,22 @@ function drawBuilding(I, side, z, n) {
     }
   }
   if (style === 3) box(I, face - side * 0.09, h / 2 + 2, z - 8.3, 0.16, h - 4, 1.3, "#a5583f@3");
+  if (style === 3) for (let y = 4.0; y < h - 1.5; y += 3.3) {            // জানালার ওপরের সানশেড
+    box(I, face - side * 0.40, y + 2.25, z + 0.8, 0.80, 0.10, 15.4, "#cbc3b1@8");
+    box(I, face - side * 0.12, y + 0.35, z + 0.8, 0.20, 0.10, 15.4, "#b7ae9c@8");
+  }
+  box(I, face - side * 0.18, 4.25, z, 0.36, 0.30, 18.1, "#a89f8e@8");
+  tube(I, [face - side * 0.22, 3.9, z + 8.6], [face - side * 0.22, h + 0.9, z + 8.6], 0.12, "#5d6468@5");
+  // ছাদের ঘর, ডিশ, সোলার প্যানেল, শুকাতে দেওয়া কাপড়
+  soft(I, face + side * 3.0, h + 1.5, z + 5.5, 3.0, 2.5, 3.4, base + "@2");
+  box(I, face + side * 1.48, h + 1.25, z + 5.5, 0.06, 1.9, 1.1, "#5b3f2c@11");
+  if (wrap(n, 3) === 0) { tube(I, [face + side * 1.2, h + 0.3, z - 6], [face + side * 1.2, h + 1.6, z - 6], 0.08, "#8f999c@6"); cyl(I, face + side * 1.0, h + 1.75, z - 6, 1.35, 0.10, 1.35, "#e9ebe8@5", 0, side * 1.0); }
+  if (wrap(n, 3) === 1) for (let i = 0; i < 3; i++) box(I, face + side * 2.2, h + 0.9, z - 2 - i * 1.5, 1.8, 0.07, 1.25, "#1f3350@4", 0, 0, side * 0.45);
+  if (wrap(n, 2) === 1) {
+    for (const dz of [-7.6, -2.4]) tube(I, [face + side * 0.9, h + 0.2, z + dz], [face + side * 0.9, h + 2.0, z + dz], 0.06, "#6d7477@6");
+    tube(I, [face + side * 0.9, h + 1.9, z - 7.6], [face + side * 0.9, h + 1.9, z - 2.4], 0.025, "#333333@12");
+    for (let i = 0; i < 5; i++) box(I, face + side * 0.9, h + 1.42, z - 7.0 + i, 0.04, 0.95, 0.70, ["#c0392b@11", "#2e6da4@11", "#d9a520@11", "#f2f2ee@11", "#2c8a5a@11"][wrap(i + n, 5)]);
+  }
   // ছাদ, রেলিং, পানির ট্যাংক
   box(I, x, h + 0.14, z, 16.9, 0.28, 18.4, "#8d877c@8");
   for (const e of [-1, 1]) {
@@ -3968,6 +4064,30 @@ function drawTree(R, x, z, seed) {
     tube(R, [x + 0.1, 2.5 * k, z], [x + Math.cos(a) * 1.3, 4.2 * k, z + Math.sin(a) * 1.3], 0.18, "#5a4433@8", TAPER);
   }
   const greens = ["#356b2e@9", "#42792f@9", "#2f6434@9", "#4e8436@9"];
+  if (wrap(seed, 7) === 3) {                            // নারকেল গাছ
+    const top = 7.6 * k, lean = x + 0.5;
+    tube(R, [x, 0, z], [lean, top, z], 0.34, "#7a664c@8", TAPER);
+    for (let y = 0.7; y < top - 0.4; y += 0.55) cyl(R, x + 0.5 * y / top, y, z, 0.34 - y * 0.018, 0.07, 0.34 - y * 0.018, "#5c4a36@8");
+    for (let i = 0; i < 9; i++) {
+      const a = i * 0.70 + seed, c = Math.cos(a), s = Math.sin(a), rise = (i % 3) * 0.28;
+      const mid = [lean + c * 1.5, top + 0.65 + rise, z + s * 1.5], end = [lean + c * 3.0, top - 0.55 + rise, z + s * 3.0];
+      tube(R, [lean, top, z], mid, 0.07, "#556b2a@9"); tube(R, mid, end, 0.05, "#556b2a@9");
+      for (const [from, to, wide] of [[[lean, top, z], mid, 0.70], [mid, end, 0.52]])
+        for (let j = 1; j <= 3; j++) {
+          const t = j / 3.4;
+          leaf(R, from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t, wide * (0.7 + Math.abs(s) * 0.5), 0.16, wide * (0.7 + Math.abs(c) * 0.5), greens[wrap(i, 4)]);
+        }
+    }
+    for (let i = 0; i < 4; i++) ball(R, lean + Math.cos(i * 1.7) * 0.26, top - 0.25, z + Math.sin(i * 1.7) * 0.26, 0.34, 0.42, 0.34, "#6f7a2c@11");
+    return;
+  }
+  for (let i = 0; i < (bakeDistance > 60 ? 0 : 11); i++) {    // বাইরের ছোট ছোট পাতার থোকা
+    const a = i * 2.39996 + seed, up = -0.4 + (i / 10) * 1.6, r = 2.15 * Math.sqrt(Math.max(0.15, 1 - up * up * 0.5));
+    const red = wrap(seed, 7) === 5 && up > 0.35;         // কৃষ্ণচূড়ার ফুল
+    leaf(R, x + Math.cos(a) * r * k, (5.0 + up * 1.35) * k, z + Math.sin(a) * r * k, (0.95 + (i % 3) * 0.18) * k, 0.80 * k, (0.95 + (i % 2) * 0.22) * k,
+         red ? (i % 2 ? "#d8432a@9" : "#e8662a@9") : greens[wrap(seed + i + 1, 4)]);
+    if (i % 3 === 0) tube(R, [x + 0.1, 3.4 * k, z], [x + Math.cos(a) * r * 0.8 * k, (4.8 + up) * k, z + Math.sin(a) * r * 0.8 * k], 0.08, "#5a4433@8", TAPER);
+  }
   leaf(R, x, 5.1 * k, z, 3.3 * k, 2.7 * k, 3.3 * k, greens[wrap(seed, 4)]);
   for (let i = 0; i < 5; i++) {
     const a = i * 1.26 + seed * 0.7;
@@ -4268,6 +4388,20 @@ function drawWorld() {
     box(I, 0, 12.3, z, 12.0, 1.0, 14.05, "#a09f97@8");
     soft(I, 0, 11.6, z, 6.0, 0.9, 14.05, "#8d8c85@8");
     box(I, 0, 12.95, z, 13.8, 0.30, 14.05, "#b4b2a8@8");
+    for (const gx of [-4.6, -2.3, 2.3, 4.6]) {           // নিচের গার্ডার
+      box(I, gx, 11.35, z, 0.42, 0.95, 13.7, "#8f8d85@8");
+      box(I, gx, 10.90, z, 0.75, 0.16, 13.7, "#85837b@8");
+    }
+    box(I, 0, 11.75, z - 7, 12.1, 1.15, 0.22, "#2f3130@8");                                   // জোড়ার ফাঁক
+    for (const side of [-1, 1]) {
+      box(I, side * 6.75, 14.16, z, 0.10, 0.10, 14.0, "#8f999c@6");
+      for (let i = -3; i <= 3; i++) box(I, side * 6.75, 14.06, z + i * 2, 0.08, 0.20, 0.08, "#8f999c@6");
+    }
+    if (Math.round(ss / 14) % 3 === 0) for (const side of [-1, 1]) {
+      tube(I, [side * 6.5, 14.0, z], [side * 6.5, 18.2, z], 0.14, "#6d7477@6");
+      tube(I, [side * 6.5, 18.2, z], [side * 5.0, 18.35, z], 0.09, "#6d7477@6");
+      ball(I, side * 4.9, 18.25, z, 0.55, 0.16, 0.30, dayInfo().dark > 0.3 ? "#ffe3a0@13" : "#cfd6d6@4");
+    }
     for (const side of [-1, 1]) {
       soft(I, side * 6.75, 13.55, z, 0.45, 1.0, 14.05, "#b9b6ac@8");
       box(I, side * 6.99, 13.55, z, 0.03, 0.18, 14.0, "#b8352c@5");
@@ -5322,7 +5456,7 @@ function step(dt) {
     if (cngSource) {
       const fast = Math.min(speed / 30, 1);
       cngSource.playbackRate.setTargetAtTime(0.85 + fast * 1.55 + throttle * 0.22, audio.currentTime, 0.18);
-      cngGain.gain.setTargetAtTime(running ? 0.26 + fast * 0.12 + throttle * 0.14 : 0, audio.currentTime, 0.08);
+      cngGain.gain.setTargetAtTime((running ? 0.26 + fast * 0.12 + throttle * 0.14 : 0) * (voicePlaying() ? 0.35 : 1), audio.currentTime, 0.08);
     }
   }
   multiplayerSyncStep(dt);
